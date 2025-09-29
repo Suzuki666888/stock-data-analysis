@@ -6,7 +6,7 @@ from plotly.subplots import make_subplots
 from datetime import datetime, timedelta
 import io
 from utils.stock_data import StockDataFetcher
-from utils.chart_utils import create_stock_chart
+from utils.chart_utils import create_stock_chart, create_technical_chart, calculate_technical_indicators
 
 # Page configuration
 st.set_page_config(
@@ -31,12 +31,13 @@ def main():
         st.header("📊 Controls")
         
         # Stock symbol input
-        symbol = st.text_input(
+        symbol_input = st.text_input(
             "Enter Stock Symbol",
             value=st.session_state.selected_symbol,
             placeholder="e.g., AAPL, GOOGL, MSFT",
             help="Enter a valid stock ticker symbol"
-        ).upper()
+        )
+        symbol = symbol_input.upper() if symbol_input else ""
         
         # Time period selection
         time_periods = {
@@ -56,8 +57,41 @@ def main():
             index=4  # Default to 6 months
         )
         
+        st.markdown("---")
+        
+        # Technical Indicators Section
+        st.subheader("📈 Technical Indicators")
+        
+        show_technical = st.checkbox(
+            "Show Technical Analysis",
+            help="Display MACD, RSI, and Bollinger Bands"
+        )
+        
+        if show_technical:
+            st.markdown("**Select Indicators:**")
+            
+            col1, col2 = st.columns(2)
+            with col1:
+                show_ma = st.checkbox("Moving Averages (20, 50)", value=True)
+                show_bollinger = st.checkbox("Bollinger Bands", value=True)
+            
+            with col2:
+                show_macd = st.checkbox("MACD", value=True)
+                show_rsi = st.checkbox("RSI", value=True)
+        else:
+            show_ma = show_bollinger = show_macd = show_rsi = False
+        
+        st.markdown("---")
+        
+        # Chart Type Selection
+        chart_type = st.selectbox(
+            "Chart Type",
+            options=["Standard", "Technical Analysis"],
+            help="Choose between standard price chart or technical analysis view"
+        )
+        
         # Fetch data button
-        fetch_button = st.button("🔄 Fetch Data", type="primary", use_container_width=True)
+        fetch_button = st.button("🔄 Fetch Data", type="primary", width="stretch")
     
     # Main content area
     if fetch_button and symbol:
@@ -84,7 +118,15 @@ def main():
                     'info': stock_info,
                     'historical': historical_data,
                     'symbol': symbol,
-                    'period': selected_period
+                    'period': selected_period,
+                    'chart_type': chart_type,
+                    'show_technical': show_technical,
+                    'indicators': {
+                        'ma': show_ma,
+                        'bollinger': show_bollinger,
+                        'macd': show_macd,
+                        'rsi': show_rsi
+                    }
                 }
                 
                 st.success(f"✅ Successfully loaded data for {symbol}")
@@ -157,7 +199,7 @@ def display_stock_analysis(stock_data):
             data=csv_file,
             file_name=f"{symbol}_analysis_{datetime.now().strftime('%Y%m%d')}.csv",
             mime="text/csv",
-            use_container_width=True
+            width="stretch"
         )
     
     st.markdown("---")
@@ -173,28 +215,43 @@ def display_stock_analysis(stock_data):
     with col1:
         st.markdown("**Market Data**")
         market_metrics = metrics_data[metrics_data['Category'] == 'Market Data']
-        st.dataframe(market_metrics[['Metric', 'Value']], hide_index=True, use_container_width=True)
+        st.dataframe(market_metrics[['Metric', 'Value']], hide_index=True, width="stretch")
     
     with col2:
         st.markdown("**Valuation**")
         valuation_metrics = metrics_data[metrics_data['Category'] == 'Valuation']
-        st.dataframe(valuation_metrics[['Metric', 'Value']], hide_index=True, use_container_width=True)
+        st.dataframe(valuation_metrics[['Metric', 'Value']], hide_index=True, width="stretch")
     
     with col3:
         st.markdown("**Financial Health**")
         financial_metrics = metrics_data[metrics_data['Category'] == 'Financial Health']
-        st.dataframe(financial_metrics[['Metric', 'Value']], hide_index=True, use_container_width=True)
+        st.dataframe(financial_metrics[['Metric', 'Value']], hide_index=True, width="stretch")
     
     st.markdown("---")
     
     # Interactive chart
-    st.subheader(f"📈 Stock Price Chart - {period}")
+    chart_type = stock_data.get('chart_type', 'Standard')
+    show_technical = stock_data.get('show_technical', False)
+    indicators_config = stock_data.get('indicators', {})
     
     if not historical.empty:
-        chart = create_stock_chart(historical, symbol, period)
-        st.plotly_chart(chart, use_container_width=True)
+        if chart_type == "Technical Analysis" and show_technical:
+            st.subheader(f"📈 Technical Analysis - {period}")
+            
+            # Calculate technical indicators
+            indicators = calculate_technical_indicators(historical)
+            chart = create_technical_chart(historical, symbol, indicators)
+            st.plotly_chart(chart, width="stretch")
+            
+            # Display current indicator values
+            display_current_indicators(indicators, symbol)
+        else:
+            st.subheader(f"📈 Stock Price Chart - {period}")
+            
+            chart = create_enhanced_stock_chart(historical, symbol, period, indicators_config)
+            st.plotly_chart(chart, width="stretch")
         
-        # Historical data statistics
+        # Historical data statistics (shown for both chart types)
         st.subheader("📋 Historical Data Summary")
         
         col1, col2, col3, col4 = st.columns(4)
@@ -212,7 +269,6 @@ def display_stock_analysis(stock_data):
         with col4:
             price_change = ((historical['Close'].iloc[-1] - historical['Close'].iloc[0]) / historical['Close'].iloc[0]) * 100
             st.metric("Period Return", f"{price_change:+.2f}%")
-    
     else:
         st.warning("No historical data available for the selected time period.")
 
@@ -354,6 +410,111 @@ def format_percentage(value):
         return f"{value*100:.2f}%"
     except (ValueError, TypeError):
         return 'N/A'
+
+def create_enhanced_stock_chart(data, symbol, period, indicators_config):
+    """Create stock chart with optional technical indicators"""
+    from utils.chart_utils import create_stock_chart
+    import plotly.graph_objects as go
+    
+    # Start with the base chart
+    fig = create_stock_chart(data, symbol, period)
+    
+    # Add moving averages if requested
+    if indicators_config.get('ma', False):
+        if len(data) >= 20:
+            data_copy = data.copy()
+            data_copy['SMA_20'] = data_copy['Close'].rolling(window=20).mean()
+            fig.add_trace(
+                go.Scatter(
+                    x=data_copy['Date'],
+                    y=data_copy['SMA_20'],
+                    name='SMA 20',
+                    line=dict(color='blue', width=2),
+                    opacity=0.8
+                ),
+                row=1, col=1
+            )
+        
+        if len(data) >= 50:
+            data_copy = data.copy()
+            data_copy['SMA_50'] = data_copy['Close'].rolling(window=50).mean()
+            fig.add_trace(
+                go.Scatter(
+                    x=data_copy['Date'],
+                    y=data_copy['SMA_50'],
+                    name='SMA 50',
+                    line=dict(color='orange', width=2),
+                    opacity=0.8
+                ),
+                row=1, col=1
+            )
+    
+    # Add Bollinger Bands if requested
+    if indicators_config.get('bollinger', False) and len(data) >= 20:
+        data_copy = data.copy()
+        sma_20 = data_copy['Close'].rolling(window=20).mean()
+        std_20 = data_copy['Close'].rolling(window=20).std()
+        bb_upper = sma_20 + (std_20 * 2)
+        bb_lower = sma_20 - (std_20 * 2)
+        
+        fig.add_trace(
+            go.Scatter(
+                x=data_copy['Date'],
+                y=bb_upper,
+                name='BB Upper',
+                line=dict(color='red', width=1, dash='dash'),
+                opacity=0.6
+            ),
+            row=1, col=1
+        )
+        
+        fig.add_trace(
+            go.Scatter(
+                x=data_copy['Date'],
+                y=bb_lower,
+                name='BB Lower',
+                line=dict(color='red', width=1, dash='dash'),
+                fill='tonexty',
+                opacity=0.2
+            ),
+            row=1, col=1
+        )
+    
+    return fig
+
+def display_current_indicators(indicators, symbol):
+    """Display current values of technical indicators"""
+    import pandas as pd
+    st.subheader("📉 Current Technical Indicators")
+    
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        if 'RSI' in indicators and not indicators['RSI'].empty:
+            current_rsi = indicators['RSI'].iloc[-1]
+            if not pd.isna(current_rsi):
+                rsi_color = "green" if current_rsi < 30 else "red" if current_rsi > 70 else "orange"
+                st.metric("RSI (14)", f"{current_rsi:.2f}", help=f"Oversold < 30, Overbought > 70")
+    
+    with col2:
+        if 'MACD' in indicators and not indicators['MACD'].empty:
+            current_macd = indicators['MACD'].iloc[-1]
+            current_signal = indicators['MACD_Signal'].iloc[-1]
+            if not pd.isna(current_macd) and not pd.isna(current_signal):
+                macd_trend = "↑" if current_macd > current_signal else "↓"
+                st.metric("MACD", f"{current_macd:.4f} {macd_trend}")
+    
+    with col3:
+        if 'SMA_20' in indicators and not indicators['SMA_20'].empty:
+            current_sma20 = indicators['SMA_20'].iloc[-1]
+            if not pd.isna(current_sma20):
+                st.metric("SMA 20", f"${current_sma20:.2f}")
+    
+    with col4:
+        if 'SMA_50' in indicators and not indicators['SMA_50'].empty:
+            current_sma50 = indicators['SMA_50'].iloc[-1]
+            if not pd.isna(current_sma50):
+                st.metric("SMA 50", f"${current_sma50:.2f}")
 
 if __name__ == "__main__":
     main()

@@ -86,15 +86,9 @@ def create_stock_chart(data, symbol, period):
     # Update y-axis for volume
     fig.update_yaxes(title_text="Volume", row=2, col=1)
     
-    # Add hover information
+    # Add hover information for candlestick
     fig.update_traces(
-        hovertemplate='<b>%{fullData.name}</b><br>' +
-                      'Date: %{x}<br>' +
-                      'Open: $%{open:.2f}<br>' +
-                      'High: $%{high:.2f}<br>' +
-                      'Low: $%{low:.2f}<br>' +
-                      'Close: $%{close:.2f}<br>' +
-                      '<extra></extra>',
+        hoverinfo='x+y',
         selector=dict(type='candlestick')
     )
     
@@ -319,8 +313,8 @@ def create_technical_chart(data, symbol, indicators):
     )
     
     # RSI reference lines
-    fig.add_hline(y=70, line_dash="dash", line_color="red", opacity=0.5, row=3, col=1)
-    fig.add_hline(y=30, line_dash="dash", line_color="green", opacity=0.5, row=3, col=1)
+    fig.add_hline(y=70, line_dash="dash", line_color="red", opacity=0.5, row="3", col="1")
+    fig.add_hline(y=30, line_dash="dash", line_color="green", opacity=0.5, row="3", col="1")
     
     fig.update_layout(
         title=f'{symbol} Technical Analysis',
