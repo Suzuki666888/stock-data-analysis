@@ -32,7 +32,7 @@
 ## 🏗️ 技术架构
 
 ### 核心技术栈
-- **前端框架**: Streamlit 1.28+
+- **前端框架**: Streamlit 1.50+
 - **数据处理**: Pandas, NumPy
 - **数据可视化**: Plotly, Kaleido
 - **数据源**: Yahoo Finance (yfinance), Alpha Vantage API
