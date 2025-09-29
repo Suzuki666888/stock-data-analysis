@@ -3,7 +3,7 @@ from plotly.subplots import make_subplots
 import pandas as pd
 import numpy as np
 
-def create_stock_chart(data, symbol, period):
+def create_stock_chart(data, symbol, period, include_ma=True):
     """Create an interactive stock price chart with volume"""
     
     # Create subplots with secondary y-axis for volume
@@ -30,32 +30,33 @@ def create_stock_chart(data, symbol, period):
         row=1, col=1
     )
     
-    # Add moving averages if we have enough data
-    if len(data) >= 20:
-        data['MA20'] = data['Close'].rolling(window=20).mean()
-        fig.add_trace(
-            go.Scatter(
-                x=data['Date'],
-                y=data['MA20'],
-                name='MA 20',
-                line=dict(color='blue', width=1),
-                opacity=0.7
-            ),
-            row=1, col=1
-        )
-    
-    if len(data) >= 50:
-        data['MA50'] = data['Close'].rolling(window=50).mean()
-        fig.add_trace(
-            go.Scatter(
-                x=data['Date'],
-                y=data['MA50'],
-                name='MA 50',
-                line=dict(color='orange', width=1),
-                opacity=0.7
-            ),
-            row=1, col=1
-        )
+    # Add moving averages if requested and we have enough data
+    if include_ma:
+        if len(data) >= 20:
+            data['MA20'] = data['Close'].rolling(window=20).mean()
+            fig.add_trace(
+                go.Scatter(
+                    x=data['Date'],
+                    y=data['MA20'],
+                    name='MA 20',
+                    line=dict(color='blue', width=1),
+                    opacity=0.7
+                ),
+                row=1, col=1
+            )
+        
+        if len(data) >= 50:
+            data['MA50'] = data['Close'].rolling(window=50).mean()
+            fig.add_trace(
+                go.Scatter(
+                    x=data['Date'],
+                    y=data['MA50'],
+                    name='MA 50',
+                    line=dict(color='orange', width=1),
+                    opacity=0.7
+                ),
+                row=1, col=1
+            )
     
     # Add volume bar chart
     colors = ['red' if close < open else 'green' 
@@ -313,8 +314,8 @@ def create_technical_chart(data, symbol, indicators):
     )
     
     # RSI reference lines
-    fig.add_hline(y=70, line_dash="dash", line_color="red", opacity=0.5, row="3", col="1")
-    fig.add_hline(y=30, line_dash="dash", line_color="green", opacity=0.5, row="3", col="1")
+    fig.add_hline(y=70, line_dash="dash", line_color="red", opacity=0.5, row=3, col=1)
+    fig.add_hline(y=30, line_dash="dash", line_color="green", opacity=0.5, row=3, col=1)
     
     fig.update_layout(
         title=f'{symbol} Technical Analysis',

@@ -6,7 +6,8 @@ from plotly.subplots import make_subplots
 from datetime import datetime, timedelta
 import io
 from utils.stock_data import StockDataFetcher
-from utils.chart_utils import create_stock_chart, create_technical_chart, calculate_technical_indicators
+from utils.chart_utils import create_stock_chart, calculate_technical_indicators
+from utils.chart_utils_enhanced import create_dynamic_technical_chart
 
 # Page configuration
 st.set_page_config(
@@ -240,16 +241,21 @@ def display_stock_analysis(stock_data):
             
             # Calculate technical indicators
             indicators = calculate_technical_indicators(historical)
-            chart = create_technical_chart(historical, symbol, indicators)
+            chart = create_dynamic_technical_chart(historical, symbol, indicators, indicators_config)
             st.plotly_chart(chart, width="stretch")
             
-            # Display current indicator values
-            display_current_indicators(indicators, symbol)
+            # Display current indicator values for selected indicators
+            display_current_indicators(indicators, symbol, indicators_config)
         else:
             st.subheader(f"📈 Stock Price Chart - {period}")
             
             chart = create_enhanced_stock_chart(historical, symbol, period, indicators_config)
             st.plotly_chart(chart, width="stretch")
+            
+            # Show current indicator values if any indicators are enabled
+            if any(indicators_config.values()):
+                indicators = calculate_technical_indicators(historical)
+                display_current_indicators(indicators, symbol, indicators_config)
         
         # Historical data statistics (shown for both chart types)
         st.subheader("📋 Historical Data Summary")
@@ -416,8 +422,8 @@ def create_enhanced_stock_chart(data, symbol, period, indicators_config):
     from utils.chart_utils import create_stock_chart
     import plotly.graph_objects as go
     
-    # Start with the base chart
-    fig = create_stock_chart(data, symbol, period)
+    # Start with the base chart (without automatic MAs to avoid duplication)
+    fig = create_stock_chart(data, symbol, period, include_ma=False)
     
     # Add moving averages if requested
     if indicators_config.get('ma', False):
@@ -482,39 +488,57 @@ def create_enhanced_stock_chart(data, symbol, period, indicators_config):
     
     return fig
 
-def display_current_indicators(indicators, symbol):
-    """Display current values of technical indicators"""
+def display_current_indicators(indicators, symbol, indicators_config):
+    """Display current values of technical indicators based on user selections"""
     import pandas as pd
     st.subheader("📉 Current Technical Indicators")
     
-    col1, col2, col3, col4 = st.columns(4)
+    metrics_to_show = []
     
-    with col1:
-        if 'RSI' in indicators and not indicators['RSI'].empty:
-            current_rsi = indicators['RSI'].iloc[-1]
-            if not pd.isna(current_rsi):
-                rsi_color = "green" if current_rsi < 30 else "red" if current_rsi > 70 else "orange"
-                st.metric("RSI (14)", f"{current_rsi:.2f}", help=f"Oversold < 30, Overbought > 70")
+    # Only show RSI if user selected it
+    if indicators_config.get('rsi', False) and 'RSI' in indicators and not indicators['RSI'].empty:
+        current_rsi = indicators['RSI'].iloc[-1]
+        if not pd.isna(current_rsi):
+            metrics_to_show.append(("RSI (14)", f"{current_rsi:.2f}", "Oversold < 30, Overbought > 70"))
     
-    with col2:
-        if 'MACD' in indicators and not indicators['MACD'].empty:
-            current_macd = indicators['MACD'].iloc[-1]
-            current_signal = indicators['MACD_Signal'].iloc[-1]
-            if not pd.isna(current_macd) and not pd.isna(current_signal):
-                macd_trend = "↑" if current_macd > current_signal else "↓"
-                st.metric("MACD", f"{current_macd:.4f} {macd_trend}")
+    # Only show MACD if user selected it
+    if indicators_config.get('macd', False) and 'MACD' in indicators and not indicators['MACD'].empty:
+        current_macd = indicators['MACD'].iloc[-1]
+        current_signal = indicators['MACD_Signal'].iloc[-1]
+        if not pd.isna(current_macd) and not pd.isna(current_signal):
+            macd_trend = "↑" if current_macd > current_signal else "↓"
+            metrics_to_show.append(("MACD", f"{current_macd:.4f} {macd_trend}", None))
     
-    with col3:
+    # Only show moving averages if user selected them
+    if indicators_config.get('ma', False):
         if 'SMA_20' in indicators and not indicators['SMA_20'].empty:
             current_sma20 = indicators['SMA_20'].iloc[-1]
             if not pd.isna(current_sma20):
-                st.metric("SMA 20", f"${current_sma20:.2f}")
-    
-    with col4:
+                metrics_to_show.append(("SMA 20", f"${current_sma20:.2f}", None))
+        
         if 'SMA_50' in indicators and not indicators['SMA_50'].empty:
             current_sma50 = indicators['SMA_50'].iloc[-1]
             if not pd.isna(current_sma50):
-                st.metric("SMA 50", f"${current_sma50:.2f}")
+                metrics_to_show.append(("SMA 50", f"${current_sma50:.2f}", None))
+    
+    # Only show Bollinger Bands if user selected them
+    if indicators_config.get('bollinger', False):
+        if 'BB_Upper' in indicators and not indicators['BB_Upper'].empty:
+            current_bb_upper = indicators['BB_Upper'].iloc[-1]
+            current_bb_lower = indicators['BB_Lower'].iloc[-1]
+            if not pd.isna(current_bb_upper) and not pd.isna(current_bb_lower):
+                metrics_to_show.append(("BB Range", f"${current_bb_lower:.2f} - ${current_bb_upper:.2f}", None))
+    
+    # Display metrics in columns
+    if metrics_to_show:
+        num_cols = min(len(metrics_to_show), 4)
+        cols = st.columns(num_cols)
+        
+        for i, (label, value, help_text) in enumerate(metrics_to_show):
+            with cols[i % num_cols]:
+                st.metric(label, value, help=help_text)
+    else:
+        st.info("Select technical indicators to view current values")
 
 if __name__ == "__main__":
     main()
