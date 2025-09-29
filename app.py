@@ -22,6 +22,8 @@ if 'stock_data' not in st.session_state:
     st.session_state.stock_data = None
 if 'selected_symbol' not in st.session_state:
     st.session_state.selected_symbol = ""
+if 'comparison_data' not in st.session_state:
+    st.session_state.comparison_data = None
 
 def main():
     st.title("📈 Stock Data Analysis")
@@ -31,14 +33,47 @@ def main():
     with st.sidebar:
         st.header("📊 Controls")
         
-        # Stock symbol input
-        symbol_input = st.text_input(
-            "Enter Stock Symbol",
-            value=st.session_state.selected_symbol,
-            placeholder="e.g., AAPL, GOOGL, MSFT",
-            help="Enter a valid stock ticker symbol"
+        # Analysis mode selection
+        analysis_mode = st.radio(
+            "Analysis Mode",
+            ["Single Stock", "Stock Comparison"],
+            help="Choose between analyzing one stock or comparing multiple stocks"
         )
-        symbol = symbol_input.upper() if symbol_input else ""
+        
+        st.markdown("---")
+        
+        if analysis_mode == "Single Stock":
+            # Stock symbol input
+            symbol_input = st.text_input(
+                "Enter Stock Symbol",
+                value=st.session_state.selected_symbol,
+                placeholder="e.g., AAPL, GOOGL, MSFT",
+                help="Enter a valid stock ticker symbol"
+            )
+            symbol = symbol_input.upper() if symbol_input else ""
+        else:
+            # Multi-symbol input for comparison
+            st.subheader("📊 Stock Symbols (2-4 stocks)")
+            
+            symbols = []
+            for i in range(4):
+                symbol_key = f"comparison_symbol_{i}"
+                if symbol_key not in st.session_state:
+                    st.session_state[symbol_key] = ""
+                    
+                symbol_input = st.text_input(
+                    f"Stock {i+1}" + (" (Required)" if i < 2 else " (Optional)"),
+                    value=st.session_state[symbol_key],
+                    placeholder=f"e.g., {'AAPL' if i==0 else 'GOOGL' if i==1 else 'MSFT' if i==2 else 'TSLA'}",
+                    key=symbol_key
+                )
+                if symbol_input.strip():
+                    symbols.append(symbol_input.upper().strip())
+            
+            # Validate minimum symbols
+            if len(symbols) < 2:
+                st.warning("⚠️ Please enter at least 2 stock symbols for comparison")
+                symbols = []
         
         # Time period selection
         time_periods = {
@@ -145,10 +180,15 @@ def main():
         )
         
         # Fetch data button
-        fetch_button = st.button("🔄 Fetch Data", type="primary", width="stretch")
+        if analysis_mode == "Single Stock":
+            fetch_button = st.button("🔄 Fetch Data", type="primary", use_container_width=True)
+            fetch_enabled = fetch_button and symbol
+        else:
+            fetch_button = st.button("🔄 Compare Stocks", type="primary", use_container_width=True)
+            fetch_enabled = fetch_button and len(symbols) >= 2
     
     # Main content area
-    if fetch_button and symbol:
+    if analysis_mode == "Single Stock" and fetch_enabled:
         st.session_state.selected_symbol = symbol
         
         with st.spinner(f"Fetching data for {symbol}..."):
@@ -189,9 +229,31 @@ def main():
                 st.error(f"❌ Error fetching data: {str(e)}")
                 return
     
-    # Display data if available
-    if st.session_state.stock_data:
+    elif analysis_mode == "Stock Comparison" and fetch_enabled:
+        with st.spinner(f"Fetching comparison data for {', '.join(symbols)}..."):
+            try:
+                comparison_data = fetch_comparison_data(symbols, time_periods[selected_period])
+                if comparison_data:
+                    st.session_state.comparison_data = {
+                        'data': comparison_data,
+                        'symbols': symbols,
+                        'period': selected_period,
+                        'chart_type': chart_type
+                    }
+                    st.success(f"✅ Successfully loaded comparison data for {', '.join(symbols)}")
+                else:
+                    st.error("❌ Failed to fetch comparison data. Please check the symbols and try again.")
+                    return
+                    
+            except Exception as e:
+                st.error(f"❌ Error fetching comparison data: {str(e)}")
+                return
+    
+    # Display data based on mode
+    if analysis_mode == "Single Stock" and st.session_state.stock_data:
         display_stock_analysis(st.session_state.stock_data)
+    elif analysis_mode == "Stock Comparison" and st.session_state.get('comparison_data'):
+        display_stock_comparison(st.session_state.comparison_data)
     else:
         # Welcome message
         st.markdown("""
@@ -213,7 +275,265 @@ def main():
         - Use **Trend** preset for long-term analysis
         - Use **Momentum** preset for short-term trading signals
         - Use **Volatility** preset to assess price stability
+        - Use **Stock Comparison** to analyze multiple stocks side-by-side
         """)
+
+def fetch_comparison_data(symbols, period):
+    """Fetch data for multiple stocks for comparison"""
+    comparison_data = {}
+    
+    for symbol in symbols:
+        try:
+            fetcher = StockDataFetcher(symbol)
+            stock_info = fetcher.get_stock_info()
+            historical_data = fetcher.get_historical_data(period)
+            
+            if stock_info and not historical_data.empty:
+                comparison_data[symbol] = {
+                    'info': stock_info,
+                    'historical': historical_data
+                }
+            else:
+                st.warning(f"⚠️ Could not fetch data for {symbol}")
+                
+        except Exception as e:
+            st.warning(f"⚠️ Error fetching data for {symbol}: {str(e)}")
+            continue
+    
+    return comparison_data if len(comparison_data) >= 2 else None
+
+def display_stock_comparison(comparison_data):
+    """Display side-by-side stock comparison"""
+    data = comparison_data['data']
+    symbols = comparison_data['symbols']
+    period = comparison_data['period']
+    chart_type = comparison_data['chart_type']
+    
+    st.header(f"📊 Stock Comparison: {', '.join(symbols)}")
+    st.markdown("---")
+    
+    # Key metrics comparison table
+    st.subheader("📋 Key Metrics Comparison")
+    
+    comparison_metrics = create_comparison_metrics_table(data)
+    st.dataframe(comparison_metrics, use_container_width=True)
+    
+    st.markdown("---")
+    
+    # Price performance comparison chart
+    st.subheader(f"📈 Price Performance Comparison - {period}")
+    
+    comparison_chart = create_comparison_chart(data, period)
+    st.plotly_chart(comparison_chart, use_container_width=True)
+    
+    # Relative performance (normalized to 100)
+    st.subheader("📊 Relative Performance (Normalized)")
+    
+    relative_chart = create_relative_performance_chart(data, period)
+    st.plotly_chart(relative_chart, use_container_width=True)
+    
+    # Export options
+    export_col1, export_col2 = st.columns(2)
+    
+    with export_col1:
+        # CSV Download for comparison
+        try:
+            csv_data = create_comparison_csv(data)
+            csv_file = csv_data.to_csv(index=False)
+            
+            st.download_button(
+                label="📥 Download Comparison CSV",
+                data=csv_file,
+                file_name=f"stock_comparison_{datetime.now().strftime('%Y%m%d')}.csv",
+                mime="text/csv",
+                use_container_width=True
+            )
+        except Exception as e:
+            st.error(f"Error creating CSV: {str(e)}")
+            st.download_button(
+                label="📥 Download Comparison CSV (Unavailable)",
+                data="Error generating CSV",
+                file_name="error.txt",
+                mime="text/plain",
+                disabled=True,
+                use_container_width=True
+            )
+    
+    with export_col2:
+        if st.button("📸 Export Charts as PNG", use_container_width=True):
+            st.session_state.export_comparison_png = True
+    
+    # Handle PNG export for comparison charts
+    if st.session_state.get('export_comparison_png', False):
+        png_data = export_chart_as_png(comparison_chart, '_'.join(symbols), period, "Comparison")
+        if png_data:
+            st.download_button(
+                label="Download Comparison Chart PNG",
+                data=png_data,
+                file_name=f"comparison_chart_{datetime.now().strftime('%Y%m%d_%H%M')}.png",
+                mime="image/png",
+                use_container_width=True
+            )
+        st.session_state.export_comparison_png = False
+
+def create_comparison_metrics_table(data):
+    """Create a comparison table of key financial metrics"""
+    metrics_list = []
+    
+    for symbol, stock_data in data.items():
+        info = stock_data['info']
+        historical = stock_data['historical']
+        
+        # Latest price and performance
+        latest_price = historical['Close'].iloc[-1] if not historical.empty else None
+        price_change_1d = None
+        price_change_1w = None
+        
+        if not historical.empty and len(historical) > 1:
+            price_change_1d = ((historical['Close'].iloc[-1] / historical['Close'].iloc[-2]) - 1) * 100
+            
+        if not historical.empty and len(historical) > 5:
+            price_change_1w = ((historical['Close'].iloc[-1] / historical['Close'].iloc[-6]) - 1) * 100
+        
+        metrics_list.append({
+            'Symbol': symbol,
+            'Company': info.get('longName', 'N/A')[:30] + '...' if len(info.get('longName', '')) > 30 else info.get('longName', 'N/A'),
+            'Current Price': f"${latest_price:.2f}" if latest_price else 'N/A',
+            '1D Change (%)': f"{price_change_1d:+.2f}%" if price_change_1d else 'N/A',
+            '1W Change (%)': f"{price_change_1w:+.2f}%" if price_change_1w else 'N/A',
+            'Market Cap': format_market_cap(info.get('marketCap', 'N/A')),
+            'P/E Ratio': f"{info.get('forwardPE', info.get('trailingPE', 'N/A')):.2f}" if isinstance(info.get('forwardPE', info.get('trailingPE', 'N/A')), (int, float)) else 'N/A',
+            'Dividend Yield': f"{info.get('dividendYield', 0) * 100:.2f}%" if info.get('dividendYield') else 'N/A',
+            'Beta': f"{info.get('beta', 'N/A'):.2f}" if isinstance(info.get('beta', 'N/A'), (int, float)) else 'N/A'
+        })
+    
+    return pd.DataFrame(metrics_list)
+
+def format_market_cap(market_cap):
+    """Format market cap for display"""
+    if isinstance(market_cap, (int, float)):
+        if market_cap >= 1e12:
+            return f"${market_cap/1e12:.2f}T"
+        elif market_cap >= 1e9:
+            return f"${market_cap/1e9:.2f}B"
+        elif market_cap >= 1e6:
+            return f"${market_cap/1e6:.2f}M"
+        else:
+            return f"${market_cap:.0f}"
+    return "N/A"
+
+def create_comparison_chart(data, period):
+    """Create a multi-line chart comparing stock prices"""
+    fig = go.Figure()
+    
+    colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728']  # Distinct colors
+    
+    for i, (symbol, stock_data) in enumerate(data.items()):
+        historical = stock_data['historical']
+        if not historical.empty:
+            fig.add_trace(go.Scatter(
+                x=historical.index,
+                y=historical['Close'],
+                mode='lines',
+                name=symbol,
+                line=dict(color=colors[i % len(colors)], width=2),
+                hovertemplate=f'<b>{symbol}</b><br>' +
+                             'Date: %{x}<br>' +
+                             'Price: $%{y:.2f}<extra></extra>'
+            ))
+    
+    fig.update_layout(
+        title=f'Stock Price Comparison - {period}',
+        xaxis_title='Date',
+        yaxis_title='Price ($)',
+        hovermode='x unified',
+        height=500,
+        showlegend=True,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+    )
+    
+    return fig
+
+def create_relative_performance_chart(data, period):
+    """Create a normalized performance comparison (base 100)"""
+    fig = go.Figure()
+    
+    colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728']
+    
+    for i, (symbol, stock_data) in enumerate(data.items()):
+        historical = stock_data['historical']
+        if not historical.empty:
+            # Normalize to base 100 (first value = 100)
+            normalized = (historical['Close'] / historical['Close'].iloc[0]) * 100
+            
+            fig.add_trace(go.Scatter(
+                x=historical.index,
+                y=normalized,
+                mode='lines',
+                name=symbol,
+                line=dict(color=colors[i % len(colors)], width=2),
+                hovertemplate=f'<b>{symbol}</b><br>' +
+                             'Date: %{x}<br>' +
+                             'Performance: %{y:.1f}<extra></extra>'
+            ))
+    
+    fig.update_layout(
+        title=f'Relative Performance Comparison (Base = 100) - {period}',
+        xaxis_title='Date',
+        yaxis_title='Performance Index (Base = 100)',
+        hovermode='x unified',
+        height=500,
+        showlegend=True,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+    )
+    
+    # Add horizontal line at 100
+    fig.add_hline(y=100, line_dash="dash", line_color="gray", opacity=0.7)
+    
+    return fig
+
+def create_comparison_csv(data):
+    """Create CSV data for comparison export"""
+    all_data = []
+    
+    for symbol, stock_data in data.items():
+        info = stock_data['info']
+        historical = stock_data['historical']
+        
+        # Add stock info row
+        stock_row = {
+            'Type': 'Stock Info',
+            'Symbol': symbol,
+            'Company Name': info.get('longName', 'N/A'),
+            'Current Price': info.get('currentPrice', info.get('regularMarketPrice', 'N/A')),
+            'Market Cap': info.get('marketCap', 'N/A'),
+            'P/E Ratio': info.get('forwardPE', info.get('trailingPE', 'N/A')),
+            'Beta': info.get('beta', 'N/A'),
+            'Dividend Yield': info.get('dividendYield', 'N/A')
+        }
+        all_data.append(stock_row)
+        
+        # Add historical price data
+        for date, row in historical.iterrows():
+            # Ensure date is properly formatted
+            if hasattr(date, 'strftime'):
+                date_str = date.strftime('%Y-%m-%d')
+            else:
+                date_str = str(date)
+            
+            price_row = {
+                'Type': 'Historical Price',
+                'Symbol': symbol,
+                'Date': date_str,
+                'Open': row['Open'],
+                'High': row['High'],
+                'Low': row['Low'],
+                'Close': row['Close'],
+                'Volume': row['Volume']
+            }
+            all_data.append(price_row)
+    
+    return pd.DataFrame(all_data)
 
 def display_stock_analysis(stock_data):
     """Display the complete stock analysis"""
