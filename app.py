@@ -10,6 +10,7 @@ from utils.chart_utils import create_stock_chart, calculate_technical_indicators
 from utils.chart_utils_enhanced import create_dynamic_technical_chart
 from utils.strategy_backtesting import backtest_sma_strategy, calculate_performance_metrics, create_backtest_chart
 from utils.custom_indicators import CustomIndicatorManager, create_custom_indicator_ui
+from utils.ppt_generator import create_stock_presentation
 
 # Page configuration
 st.set_page_config(
@@ -811,7 +812,7 @@ def display_stock_analysis(stock_data):
     
     with col2:
         # Export options
-        export_col1, export_col2 = st.columns(2)
+        export_col1, export_col2, export_col3 = st.columns(3)
         
         with export_col1:
             # CSV Download button
@@ -829,6 +830,71 @@ def display_stock_analysis(stock_data):
         with export_col2:
             if st.button("📸 PNG", help="Download chart as PNG image", use_container_width=True):
                 st.session_state.export_png = True
+        
+        with export_col3:
+            if st.button("📄 PPT", help="Download PowerPoint presentation", use_container_width=True):
+                # Generate PPT presentation
+                try:
+                    with st.spinner("正在生成PowerPoint演示文稿..."):
+                        # Get technical indicators data if available
+                        technical_indicators_data = None
+                        if hasattr(st.session_state, 'stock_data') and st.session_state.stock_data:
+                            # Calculate technical indicators for PPT
+                            checkbox_rsi = st.session_state.get('checkbox_rsi', False)
+                            checkbox_macd = st.session_state.get('checkbox_macd', False)
+                            
+                            if checkbox_rsi or checkbox_macd:
+                                # Calculate all technical indicators
+                                all_indicators = calculate_technical_indicators(historical)
+                                
+                                # Extract only the requested indicators
+                                technical_indicators_data = {}
+                                if checkbox_rsi:
+                                    technical_indicators_data['rsi'] = all_indicators['RSI']
+                                if checkbox_macd:
+                                    technical_indicators_data['macd'] = all_indicators['MACD']
+                                    technical_indicators_data['macd_signal'] = all_indicators['MACD_Signal']
+                        
+                        # Get chart configuration
+                        show_ma = st.session_state.get('checkbox_ma', False)
+                        show_bollinger = st.session_state.get('checkbox_bollinger', False)
+                        
+                        # Generate presentation
+                        ppt_path = create_stock_presentation(
+                            symbol,
+                            historical,
+                            technical_indicators_data,
+                            show_ma,
+                            show_bollinger
+                        )
+                        
+                        if ppt_path:
+                            # Read the generated file
+                            with open(ppt_path, 'rb') as ppt_file:
+                                ppt_data = ppt_file.read()
+                            
+                            # Provide download
+                            st.download_button(
+                                label="📥 下载PPT",
+                                data=ppt_data,
+                                file_name=f"{symbol}_分析报告_{datetime.now().strftime('%Y%m%d')}.pptx",
+                                mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                                use_container_width=True
+                            )
+                            
+                            # Clean up
+                            import os
+                            try:
+                                os.remove(ppt_path)
+                            except:
+                                pass
+                            
+                            st.success("PowerPoint演示文稿已生成！")
+                        else:
+                            st.error("生成PowerPoint演示文稿时出错")
+                            
+                except Exception as e:
+                    st.error(f"生成PPT时出错: {str(e)}")
     
     st.markdown("---")
     
