@@ -242,7 +242,7 @@ def display_stock_analysis(stock_data):
             # Calculate technical indicators
             indicators = calculate_technical_indicators(historical)
             chart = create_dynamic_technical_chart(historical, symbol, indicators, indicators_config)
-            st.plotly_chart(chart, width="stretch")
+            st.plotly_chart(chart, use_container_width=True)
             
             # Display current indicator values for selected indicators
             display_current_indicators(indicators, symbol, indicators_config)
@@ -250,7 +250,7 @@ def display_stock_analysis(stock_data):
             st.subheader(f"📈 Stock Price Chart - {period}")
             
             chart = create_enhanced_stock_chart(historical, symbol, period, indicators_config)
-            st.plotly_chart(chart, width="stretch")
+            st.plotly_chart(chart, use_container_width=True)
             
             # Show current indicator values if any indicators are enabled
             if any(indicators_config.values()):
