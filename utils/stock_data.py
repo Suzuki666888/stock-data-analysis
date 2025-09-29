@@ -68,6 +68,28 @@ class StockDataFetcher:
             st.error(f"Error fetching historical data: {str(e)}")
             return pd.DataFrame()
     
+    def get_historical_data_range(self, start_date, end_date):
+        """Fetch historical stock data for a specific date range"""
+        try:
+            data = self.ticker.history(start=start_date, end=end_date)
+            
+            if data.empty:
+                return pd.DataFrame()
+            
+            # Reset index to make Date a column
+            data.reset_index(inplace=True)
+            
+            # Ensure we have the required columns
+            required_columns = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume']
+            if not all(col in data.columns for col in required_columns):
+                return pd.DataFrame()
+            
+            return data
+        
+        except Exception as e:
+            st.error(f"Error fetching historical data for date range: {str(e)}")
+            return pd.DataFrame()
+    
     def get_financial_data(self):
         """Fetch additional financial data"""
         try:

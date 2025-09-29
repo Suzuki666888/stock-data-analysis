@@ -179,6 +179,52 @@ def main():
             help="Choose between standard price chart or technical analysis view"
         )
         
+        st.markdown("---")
+        
+        # Advanced Chart Options
+        st.subheader("📊 Advanced Chart Options")
+        
+        # Chart style selection
+        chart_style = st.radio(
+            "Chart Style",
+            ["Candlestick", "Line"],
+            help="Candlestick shows OHLC data, Line shows closing prices"
+        )
+        
+        # Volume overlay toggle
+        show_volume = st.checkbox(
+            "Show Volume Overlay",
+            value=True,
+            help="Display trading volume below the price chart"
+        )
+        
+        # Custom date range selection
+        use_custom_range = st.checkbox(
+            "Custom Date Range",
+            help="Select specific start and end dates instead of preset periods"
+        )
+        
+        start_date = None
+        end_date = None
+        if use_custom_range:
+            col_date1, col_date2 = st.columns(2)
+            with col_date1:
+                start_date = st.date_input(
+                    "Start Date",
+                    value=datetime.now() - timedelta(days=365),
+                    help="Select the start date for analysis"
+                )
+            with col_date2:
+                end_date = st.date_input(
+                    "End Date", 
+                    value=datetime.now(),
+                    help="Select the end date for analysis"
+                )
+            
+            if start_date >= end_date:
+                st.error("Start date must be before end date!")
+                use_custom_range = False
+        
         # Fetch data button
         if analysis_mode == "Single Stock":
             fetch_button = st.button("🔄 Fetch Data", type="primary", use_container_width=True)
@@ -198,7 +244,15 @@ def main():
                 
                 # Get stock info and historical data
                 stock_info = fetcher.get_stock_info()
-                historical_data = fetcher.get_historical_data(time_periods[selected_period])
+                
+                if use_custom_range and start_date and end_date:
+                    # Use custom date range
+                    historical_data = fetcher.get_historical_data_range(start_date, end_date)
+                    period_display = f"{start_date} to {end_date}"
+                else:
+                    # Use preset period
+                    historical_data = fetcher.get_historical_data(time_periods[selected_period])
+                    period_display = selected_period
                 
                 if stock_info is None:
                     st.error(f"❌ Stock symbol '{symbol}' not found. Please check the symbol and try again.")
@@ -212,8 +266,10 @@ def main():
                     'info': stock_info,
                     'historical': historical_data,
                     'symbol': symbol,
-                    'period': selected_period,
+                    'period': period_display,
                     'chart_type': chart_type,
+                    'chart_style': chart_style,
+                    'show_volume': show_volume,
                     'show_technical': show_technical,
                     'indicators': {
                         'ma': show_ma,
@@ -232,13 +288,21 @@ def main():
     elif analysis_mode == "Stock Comparison" and fetch_enabled:
         with st.spinner(f"Fetching comparison data for {', '.join(symbols)}..."):
             try:
-                comparison_data = fetch_comparison_data(symbols, time_periods[selected_period])
+                if use_custom_range and start_date and end_date:
+                    comparison_data = fetch_comparison_data_range(symbols, start_date, end_date)
+                    period_display = f"{start_date} to {end_date}"
+                else:
+                    comparison_data = fetch_comparison_data(symbols, time_periods[selected_period])
+                    period_display = selected_period
+                    
                 if comparison_data:
                     st.session_state.comparison_data = {
                         'data': comparison_data,
                         'symbols': symbols,
-                        'period': selected_period,
-                        'chart_type': chart_type
+                        'period': period_display,
+                        'chart_type': chart_type,
+                        'chart_style': chart_style,
+                        'show_volume': show_volume
                     }
                     st.success(f"✅ Successfully loaded comparison data for {', '.join(symbols)}")
                 else:
@@ -302,6 +366,30 @@ def fetch_comparison_data(symbols, period):
     
     return comparison_data if len(comparison_data) >= 2 else None
 
+def fetch_comparison_data_range(symbols, start_date, end_date):
+    """Fetch data for multiple stocks for comparison using custom date range"""
+    comparison_data = {}
+    
+    for symbol in symbols:
+        try:
+            fetcher = StockDataFetcher(symbol)
+            stock_info = fetcher.get_stock_info()
+            historical_data = fetcher.get_historical_data_range(start_date, end_date)
+            
+            if stock_info and not historical_data.empty:
+                comparison_data[symbol] = {
+                    'info': stock_info,
+                    'historical': historical_data
+                }
+            else:
+                st.warning(f"⚠️ Could not fetch data for {symbol} in date range {start_date} to {end_date}")
+                
+        except Exception as e:
+            st.warning(f"⚠️ Error fetching data for {symbol}: {str(e)}")
+            continue
+    
+    return comparison_data if len(comparison_data) >= 2 else None
+
 def display_stock_comparison(comparison_data):
     """Display side-by-side stock comparison"""
     data = comparison_data['data']
@@ -323,7 +411,12 @@ def display_stock_comparison(comparison_data):
     # Price performance comparison chart
     st.subheader(f"📈 Price Performance Comparison - {period}")
     
-    comparison_chart = create_comparison_chart(data, period)
+    comparison_chart = create_comparison_chart(
+        data, 
+        period, 
+        comparison_data.get('chart_style', 'Line'),
+        comparison_data.get('show_volume', False)
+    )
     st.plotly_chart(comparison_chart, use_container_width=True)
     
     # Relative performance (normalized to 100)
@@ -422,32 +515,81 @@ def format_market_cap(market_cap):
             return f"${market_cap:.0f}"
     return "N/A"
 
-def create_comparison_chart(data, period):
-    """Create a multi-line chart comparing stock prices"""
-    fig = go.Figure()
+def create_comparison_chart(data, period, chart_style="Line", show_volume=False):
+    """Create a comparison chart supporting both line and candlestick styles"""
+    if show_volume:
+        # Create subplots for price and volume
+        fig = make_subplots(
+            rows=2, cols=1,
+            shared_xaxes=True,
+            vertical_spacing=0.1,
+            subplot_titles=['Stock Price Comparison', 'Volume Comparison'],
+            row_heights=[0.7, 0.3]
+        )
+    else:
+        fig = go.Figure()
     
     colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728']  # Distinct colors
     
     for i, (symbol, stock_data) in enumerate(data.items()):
         historical = stock_data['historical']
         if not historical.empty:
-            fig.add_trace(go.Scatter(
-                x=historical.index,
-                y=historical['Close'],
-                mode='lines',
-                name=symbol,
-                line=dict(color=colors[i % len(colors)], width=2),
-                hovertemplate=f'<b>{symbol}</b><br>' +
-                             'Date: %{x}<br>' +
-                             'Price: $%{y:.2f}<extra></extra>'
-            ))
+            # Add price trace based on chart style
+            if chart_style == "Candlestick":
+                price_trace = go.Candlestick(
+                    x=historical['Date'],
+                    open=historical['Open'],
+                    high=historical['High'],
+                    low=historical['Low'],
+                    close=historical['Close'],
+                    name=symbol,
+                    increasing_line_color=colors[i % len(colors)],
+                    decreasing_line_color='red',
+                    increasing_fillcolor=colors[i % len(colors)],
+                    decreasing_fillcolor='red'
+                )
+            else:  # Line chart
+                price_trace = go.Scatter(
+                    x=historical['Date'],
+                    y=historical['Close'],
+                    mode='lines',
+                    name=symbol,
+                    line=dict(color=colors[i % len(colors)], width=2),
+                    hovertemplate=f'<b>{symbol}</b><br>' +
+                                 'Date: %{x}<br>' +
+                                 'Price: $%{y:.2f}<extra></extra>'
+                )
+            
+            if show_volume:
+                fig.add_trace(price_trace, row=1, col=1)
+            else:
+                fig.add_trace(price_trace)
+            
+            # Add volume trace if requested
+            if show_volume:
+                fig.add_trace(go.Bar(
+                    x=historical['Date'],
+                    y=historical['Volume'],
+                    name=f'{symbol} Volume',
+                    marker_color=colors[i % len(colors)],
+                    opacity=0.6,
+                    showlegend=False
+                ), row=2, col=1)
+    
+    if show_volume:
+        fig.update_yaxes(title_text="Price ($)", row=1, col=1)
+        fig.update_yaxes(title_text="Volume", row=2, col=1)
+        fig.update_layout(height=700)
+    else:
+        fig.update_layout(
+            yaxis_title='Price ($)',
+            height=500
+        )
     
     fig.update_layout(
         title=f'Stock Price Comparison - {period}',
         xaxis_title='Date',
-        yaxis_title='Price ($)',
         hovermode='x unified',
-        height=500,
         showlegend=True,
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
     )
@@ -628,7 +770,14 @@ def display_stock_analysis(stock_data):
             
             # Calculate technical indicators
             indicators = calculate_technical_indicators(historical)
-            chart = create_dynamic_technical_chart(historical, symbol, indicators, indicators_config)
+            chart = create_dynamic_technical_chart(
+                historical, 
+                symbol, 
+                indicators, 
+                indicators_config, 
+                stock_data.get('chart_style', 'Candlestick'),
+                stock_data.get('show_volume', False)
+            )
             st.plotly_chart(chart, use_container_width=True)
             
             # Display current indicator values for selected indicators
@@ -649,7 +798,14 @@ def display_stock_analysis(stock_data):
         else:
             st.subheader(f"📈 Stock Price Chart - {period}")
             
-            chart = create_enhanced_stock_chart(historical, symbol, period, indicators_config)
+            chart = create_advanced_stock_chart(
+                historical, 
+                symbol, 
+                period, 
+                stock_data.get('chart_style', 'Candlestick'),
+                stock_data.get('show_volume', True),
+                indicators_config
+            )
             st.plotly_chart(chart, use_container_width=True)
             
             # Show current indicator values if any indicators are enabled
@@ -830,15 +986,57 @@ def format_percentage(value):
     except (ValueError, TypeError):
         return 'N/A'
 
-def create_enhanced_stock_chart(data, symbol, period, indicators_config):
-    """Create stock chart with optional technical indicators"""
-    from utils.chart_utils import create_stock_chart
+def create_advanced_stock_chart(data, symbol, period, chart_style="Candlestick", show_volume=True, indicators_config=None):
+    """Create advanced stock chart with customizable style and volume overlay"""
+    from plotly.subplots import make_subplots
     import plotly.graph_objects as go
     
-    # Start with the base chart (without automatic MAs to avoid duplication)
-    fig = create_stock_chart(data, symbol, period, include_ma=False)
+    if indicators_config is None:
+        indicators_config = {}
     
-    # Add moving averages if requested
+    # Determine subplot layout
+    rows = 2 if show_volume else 1
+    row_heights = [0.7, 0.3] if show_volume else [1.0]
+    subplot_titles = [f'{symbol} Stock Price']
+    if show_volume:
+        subplot_titles.append('Volume')
+    
+    fig = make_subplots(
+        rows=rows, cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.1,
+        subplot_titles=subplot_titles,
+        row_heights=row_heights
+    )
+    
+    # Add price chart based on style
+    if chart_style == "Candlestick":
+        fig.add_trace(
+            go.Candlestick(
+                x=data['Date'],
+                open=data['Open'],
+                high=data['High'],
+                low=data['Low'],
+                close=data['Close'],
+                name=f'{symbol} Price',
+                increasing_line_color='#00ff00',
+                decreasing_line_color='#ff0000'
+            ),
+            row=1, col=1
+        )
+    else:  # Line chart
+        fig.add_trace(
+            go.Scatter(
+                x=data['Date'],
+                y=data['Close'],
+                mode='lines',
+                name=f'{symbol} Price',
+                line=dict(color='#1f77b4', width=2)
+            ),
+            row=1, col=1
+        )
+    
+    # Add technical indicators if requested
     if indicators_config.get('ma', False):
         if len(data) >= 20:
             data_copy = data.copy()
@@ -899,7 +1097,41 @@ def create_enhanced_stock_chart(data, symbol, period, indicators_config):
             row=1, col=1
         )
     
+    # Add volume chart if requested
+    if show_volume:
+        colors = ['red' if close < open else 'green' 
+                 for close, open in zip(data['Close'], data['Open'])]
+        
+        fig.add_trace(
+            go.Bar(
+                x=data['Date'],
+                y=data['Volume'],
+                name='Volume',
+                marker_color=colors,
+                opacity=0.6
+            ),
+            row=2, col=1
+        )
+        
+        # Update y-axis for volume
+        fig.update_yaxes(title_text="Volume", row=2, col=1)
+    
+    # Update layout
+    fig.update_layout(
+        title=f'{symbol} Stock Analysis - {period}',
+        xaxis_title='Date',
+        yaxis_title='Price ($)',
+        template='plotly_white',
+        showlegend=True,
+        height=700 if show_volume else 500,
+        xaxis_rangeslider_visible=False
+    )
+    
     return fig
+
+def create_enhanced_stock_chart(data, symbol, period, indicators_config):
+    """Legacy wrapper function for backward compatibility"""
+    return create_advanced_stock_chart(data, symbol, period, "Candlestick", True, indicators_config)
 
 def export_chart_as_png(chart, symbol, period, chart_type):
     """Export Plotly chart as PNG with enhanced title and fallback to HTML"""

@@ -3,7 +3,7 @@ from plotly.subplots import make_subplots
 import pandas as pd
 import numpy as np
 
-def create_dynamic_technical_chart(data, symbol, indicators, indicators_config):
+def create_dynamic_technical_chart(data, symbol, indicators, indicators_config, chart_style="Candlestick", show_volume=False):
     """Create a technical analysis chart with dynamic panels based on user selections"""
     
     # Determine which panels to show
@@ -13,6 +13,11 @@ def create_dynamic_technical_chart(data, symbol, indicators, indicators_config):
     # Price panel is always included
     panels.append('price')
     panel_titles.append(f'{symbol} Stock Price')
+    
+    # Volume panel if requested
+    if show_volume:
+        panels.append('volume')
+        panel_titles.append('Volume')
     
     if indicators_config.get('macd', False):
         panels.append('macd')
@@ -29,8 +34,10 @@ def create_dynamic_technical_chart(data, symbol, indicators, indicators_config):
         row_heights = [1.0]
     elif num_panels == 2:
         row_heights = [0.7, 0.3]
-    else:  # 3 panels
-        row_heights = [0.6, 0.2, 0.2]
+    elif num_panels == 3:
+        row_heights = [0.5, 0.3, 0.2]
+    else:  # 4 panels
+        row_heights = [0.5, 0.2, 0.15, 0.15]
     
     fig = make_subplots(
         rows=num_panels, cols=1,
@@ -43,20 +50,32 @@ def create_dynamic_technical_chart(data, symbol, indicators, indicators_config):
     # Add price chart (always first)
     current_row = 1
     
-    # Add candlestick chart
-    fig.add_trace(
-        go.Candlestick(
-            x=data['Date'],
-            open=data['Open'],
-            high=data['High'],
-            low=data['Low'],
-            close=data['Close'],
-            name=f'{symbol} Price',
-            increasing_line_color='#00ff00',
-            decreasing_line_color='#ff0000'
-        ),
-        row=current_row, col=1
-    )
+    # Add price chart based on style
+    if chart_style == "Candlestick":
+        fig.add_trace(
+            go.Candlestick(
+                x=data['Date'],
+                open=data['Open'],
+                high=data['High'],
+                low=data['Low'],
+                close=data['Close'],
+                name=f'{symbol} Price',
+                increasing_line_color='#00ff00',
+                decreasing_line_color='#ff0000'
+            ),
+            row=current_row, col=1
+        )
+    else:  # Line chart
+        fig.add_trace(
+            go.Scatter(
+                x=data['Date'],
+                y=data['Close'],
+                mode='lines',
+                name=f'{symbol} Price',
+                line=dict(color='#1f77b4', width=2)
+            ),
+            row=current_row, col=1
+        )
     
     # Add Bollinger Bands if selected
     if indicators_config.get('bollinger', False):
@@ -110,6 +129,23 @@ def create_dynamic_technical_chart(data, symbol, indicators, indicators_config):
             )
     
     current_row += 1
+    
+    # Add volume panel if requested
+    if show_volume:
+        colors = ['red' if close < open else 'green' 
+                 for close, open in zip(data['Close'], data['Open'])]
+        
+        fig.add_trace(
+            go.Bar(
+                x=data['Date'],
+                y=data['Volume'],
+                name='Volume',
+                marker_color=colors,
+                opacity=0.6
+            ),
+            row=current_row, col=1
+        )
+        current_row += 1
     
     # Add MACD panel if selected
     if indicators_config.get('macd', False):
