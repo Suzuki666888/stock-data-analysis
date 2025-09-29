@@ -69,16 +69,69 @@ def main():
         )
         
         if show_technical:
-            st.markdown("**Select Indicators:**")
+            st.markdown("**Quick Setup:**")
+            
+            # Indicator preset buttons
+            preset_col1, preset_col2, preset_col3, preset_col4 = st.columns(4)
+            
+            with preset_col1:
+                if st.button("📈 Trend", help="Moving averages + Bollinger Bands", use_container_width=True):
+                    st.session_state.checkbox_ma = True
+                    st.session_state.checkbox_bollinger = True
+                    st.session_state.checkbox_macd = False
+                    st.session_state.checkbox_rsi = False
+                    st.rerun()
+            
+            with preset_col2:
+                if st.button("⚡ Momentum", help="RSI + MACD oscillators", use_container_width=True):
+                    st.session_state.checkbox_ma = False
+                    st.session_state.checkbox_bollinger = False
+                    st.session_state.checkbox_macd = True
+                    st.session_state.checkbox_rsi = True
+                    st.rerun()
+            
+            with preset_col3:
+                if st.button("📊 Volatility", help="Bollinger Bands + RSI", use_container_width=True):
+                    st.session_state.checkbox_ma = False
+                    st.session_state.checkbox_bollinger = True
+                    st.session_state.checkbox_macd = False
+                    st.session_state.checkbox_rsi = True
+                    st.rerun()
+            
+            with preset_col4:
+                if st.button("🔄 All Indicators", help="Complete technical analysis", use_container_width=True):
+                    st.session_state.checkbox_ma = True
+                    st.session_state.checkbox_bollinger = True
+                    st.session_state.checkbox_macd = True
+                    st.session_state.checkbox_rsi = True
+                    st.rerun()
+            
+            st.markdown("**Custom Selection:**")
             
             col1, col2 = st.columns(2)
             with col1:
-                show_ma = st.checkbox("Moving Averages (20, 50)", value=True)
-                show_bollinger = st.checkbox("Bollinger Bands", value=True)
+                show_ma = st.checkbox(
+                    "Moving Averages (20, 50)", 
+                    value=st.session_state.get('checkbox_ma', True),
+                    key="checkbox_ma"
+                )
+                show_bollinger = st.checkbox(
+                    "Bollinger Bands", 
+                    value=st.session_state.get('checkbox_bollinger', True),
+                    key="checkbox_bollinger"
+                )
             
             with col2:
-                show_macd = st.checkbox("MACD", value=True)
-                show_rsi = st.checkbox("RSI", value=True)
+                show_macd = st.checkbox(
+                    "MACD", 
+                    value=st.session_state.get('checkbox_macd', True),
+                    key="checkbox_macd"
+                )
+                show_rsi = st.checkbox(
+                    "RSI", 
+                    value=st.session_state.get('checkbox_rsi', True),
+                    key="checkbox_rsi"
+                )
         else:
             show_ma = show_bollinger = show_macd = show_rsi = False
         
@@ -151,9 +204,15 @@ def main():
         
         **Features:**
         - 📊 Comprehensive financial metrics table
-        - 📈 Interactive stock price charts
+        - 📈 Interactive stock price charts with technical indicators
+        - ⚡ Quick indicator presets (Trend/Momentum/Volatility)
         - 📥 CSV export functionality
         - 🔄 Real-time data from Yahoo Finance
+        
+        **Quick Start Tips:**
+        - Use **Trend** preset for long-term analysis
+        - Use **Momentum** preset for short-term trading signals
+        - Use **Volatility** preset to assess price stability
         """)
 
 def display_stock_analysis(stock_data):
@@ -191,17 +250,25 @@ def display_stock_analysis(stock_data):
             st.markdown(f"**Current Price:** ${current_price}")
     
     with col2:
-        # CSV Download button
-        csv_data = prepare_csv_data(info, historical)
-        csv_file = csv_data.to_csv(index=False)
+        # Export options
+        export_col1, export_col2 = st.columns(2)
         
-        st.download_button(
-            label="📥 Download CSV",
-            data=csv_file,
-            file_name=f"{symbol}_analysis_{datetime.now().strftime('%Y%m%d')}.csv",
-            mime="text/csv",
-            width="stretch"
-        )
+        with export_col1:
+            # CSV Download button
+            csv_data = prepare_csv_data(info, historical)
+            csv_file = csv_data.to_csv(index=False)
+            
+            st.download_button(
+                label="📥 CSV",
+                data=csv_file,
+                file_name=f"{symbol}_analysis_{datetime.now().strftime('%Y%m%d')}.csv",
+                mime="text/csv",
+                use_container_width=True
+            )
+        
+        with export_col2:
+            if st.button("📸 PNG", help="Download chart as PNG image", use_container_width=True):
+                st.session_state.export_png = True
     
     st.markdown("---")
     
@@ -246,6 +313,19 @@ def display_stock_analysis(stock_data):
             
             # Display current indicator values for selected indicators
             display_current_indicators(indicators, symbol, indicators_config)
+            
+            # Handle PNG export
+            if st.session_state.get('export_png', False):
+                png_data = export_chart_as_png(chart, symbol, period, "Technical Analysis")
+                if png_data:
+                    st.download_button(
+                        label="Download PNG Image",
+                        data=png_data,
+                        file_name=f"{symbol}_technical_analysis_{datetime.now().strftime('%Y%m%d_%H%M')}.png",
+                        mime="image/png",
+                        use_container_width=True
+                    )
+                st.session_state.export_png = False
         else:
             st.subheader(f"📈 Stock Price Chart - {period}")
             
@@ -256,6 +336,19 @@ def display_stock_analysis(stock_data):
             if any(indicators_config.values()):
                 indicators = calculate_technical_indicators(historical)
                 display_current_indicators(indicators, symbol, indicators_config)
+            
+            # Handle PNG export
+            if st.session_state.get('export_png', False):
+                png_data = export_chart_as_png(chart, symbol, period, "Standard")
+                if png_data:
+                    st.download_button(
+                        label="Download PNG Image",
+                        data=png_data,
+                        file_name=f"{symbol}_price_chart_{datetime.now().strftime('%Y%m%d_%H%M')}.png",
+                        mime="image/png",
+                        use_container_width=True
+                    )
+                st.session_state.export_png = False
         
         # Historical data statistics (shown for both chart types)
         st.subheader("📋 Historical Data Summary")
@@ -487,6 +580,66 @@ def create_enhanced_stock_chart(data, symbol, period, indicators_config):
         )
     
     return fig
+
+def export_chart_as_png(chart, symbol, period, chart_type):
+    """Export Plotly chart as PNG with enhanced title and fallback to HTML"""
+    try:
+        import plotly.io as pio
+        
+        # Try to disable MathJax (common fix for Kaleido issues)
+        try:
+            pio.kaleido.scope.mathjax = None
+        except:
+            pass
+        
+        # Update chart title with branding
+        chart.update_layout(
+            title=f"{symbol} {chart_type} - {period} | Stock Analysis Tool",
+            title_font_size=16,
+            title_x=0.5,
+            annotations=[
+                dict(
+                    text=f"Generated on {datetime.now().strftime('%Y-%m-%d %H:%M')}",
+                    xref="paper", yref="paper",
+                    x=1.0, y=-0.1, xanchor='right', yanchor='top',
+                    font=dict(size=10, color="gray"),
+                    showarrow=False
+                )
+            ]
+        )
+        
+        # Try to export as PNG bytes
+        png_bytes = pio.to_image(chart, format="png", width=1200, height=800, scale=2)
+        return png_bytes
+    
+    except Exception as e:
+        # Fallback: Export as HTML for manual browser export
+        try:
+            html_content = pio.to_html(
+                chart, 
+                include_plotlyjs=True, 
+                config={'displayModeBar': True, 'toImageButtonOptions': {'format': 'png', 'filename': f'{symbol}_chart', 'height': 800, 'width': 1200, 'scale': 2}}
+            )
+            
+            # Create a download for the HTML file that user can open and export manually
+            html_filename = f"{symbol}_chart_for_png_export.html"
+            
+            st.error(f"PNG export failed: {str(e)}")
+            st.info("💡 **Alternative**: Download the interactive HTML chart below. Open it in your browser and use the camera icon (📸) in the toolbar to export as PNG.")
+            
+            st.download_button(
+                label="📄 Download Interactive HTML Chart",
+                data=html_content,
+                file_name=html_filename,
+                mime="text/html",
+                help="Open this file in your browser and use the camera icon to export as PNG"
+            )
+            
+            return None
+        
+        except Exception as html_error:
+            st.error(f"Both PNG and HTML export failed: PNG: {str(e)}, HTML: {str(html_error)}")
+            return None
 
 def display_current_indicators(indicators, symbol, indicators_config):
     """Display current values of technical indicators based on user selections"""
