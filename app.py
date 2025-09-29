@@ -11,6 +11,7 @@ from utils.chart_utils_enhanced import create_dynamic_technical_chart
 from utils.strategy_backtesting import backtest_sma_strategy, calculate_performance_metrics, create_backtest_chart
 from utils.custom_indicators import CustomIndicatorManager, create_custom_indicator_ui
 from utils.ppt_generator import create_stock_presentation
+from utils.news_sentiment import create_news_sentiment_ui, create_market_events_ui
 
 # Page configuration
 st.set_page_config(
@@ -990,7 +991,16 @@ def display_stock_analysis(stock_data):
                     )
                 st.session_state.export_png = False
         
+        # News sentiment analysis section
+        st.markdown("---")
+        create_news_sentiment_ui(symbol)
+        
+        # Market events section  
+        st.markdown("---")
+        create_market_events_ui(symbol)
+        
         # Historical data statistics (shown for both chart types)
+        st.markdown("---")
         st.subheader("📋 Historical Data Summary")
         
         col1, col2, col3, col4 = st.columns(4)
