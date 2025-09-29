@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  stock-analysis:
+    build: .
+    container_name: stock-data-analysis
+    ports:
+      - "5000:5000"  # 映射到本地5000端口
+    environment:
+      # 从.env文件加载环境变量
+      - ALPHA_VANTAGE_API_KEY=${ALPHA_VANTAGE_API_KEY:-}
+    volumes:
+      # 持久化用户配置和数据
+      - ./data:/app/data
+      - ./.streamlit:/app/.streamlit
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/_stcore/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # 可选：添加Redis缓存服务
+  # redis:
+  #   image: redis:alpine
+  #   container_name: stock-analysis-redis
+  #   restart: unless-stopped
+  #   volumes:
+  #     - redis_data:/data
+
+# volumes:
+  # redis_data:
