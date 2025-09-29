@@ -8,6 +8,7 @@ import io
 from utils.stock_data import StockDataFetcher
 from utils.chart_utils import create_stock_chart, calculate_technical_indicators
 from utils.chart_utils_enhanced import create_dynamic_technical_chart
+from utils.strategy_backtesting import backtest_sma_strategy, calculate_performance_metrics, create_backtest_chart
 
 # Page configuration
 st.set_page_config(
@@ -36,11 +37,15 @@ def main():
         # Analysis mode selection
         analysis_mode = st.radio(
             "Analysis Mode",
-            ["Single Stock", "Stock Comparison"],
-            help="Choose between analyzing one stock or comparing multiple stocks"
+            ["Single Stock", "Stock Comparison", "Strategy Backtesting"],
+            help="Choose analysis mode: single stock, comparison, or strategy backtesting"
         )
         
         st.markdown("---")
+        
+        # Initialize variables
+        symbol = ""
+        symbols = []
         
         if analysis_mode == "Single Stock":
             # Stock symbol input
@@ -51,11 +56,11 @@ def main():
                 help="Enter a valid stock ticker symbol"
             )
             symbol = symbol_input.upper() if symbol_input else ""
-        else:
+            
+        elif analysis_mode == "Stock Comparison":
             # Multi-symbol input for comparison
             st.subheader("📊 Stock Symbols (2-4 stocks)")
             
-            symbols = []
             for i in range(4):
                 symbol_key = f"comparison_symbol_{i}"
                 if symbol_key not in st.session_state:
@@ -67,13 +72,31 @@ def main():
                     placeholder=f"e.g., {'AAPL' if i==0 else 'GOOGL' if i==1 else 'MSFT' if i==2 else 'TSLA'}",
                     key=symbol_key
                 )
-                if symbol_input.strip():
+                if symbol_input and symbol_input.strip():
                     symbols.append(symbol_input.upper().strip())
             
             # Validate minimum symbols
             if len(symbols) < 2:
                 st.warning("⚠️ Please enter at least 2 stock symbols for comparison")
                 symbols = []
+                
+        elif analysis_mode == "Strategy Backtesting":
+            # Strategy backtesting symbol input
+            st.subheader("🔄 Strategy Backtesting")
+            
+            symbol_input = st.text_input(
+                "Enter Stock Symbol for Backtesting",
+                placeholder="e.g., AAPL, GOOGL, MSFT",
+                help="Enter stock symbol to backtest SMA strategy"
+            )
+            symbol = symbol_input.upper() if symbol_input else ""
+            
+            # Strategy parameters
+            st.markdown("**SMA Strategy Parameters:**")
+            short_window = st.number_input("Short MA Period", min_value=5, max_value=50, value=20)
+            long_window = st.number_input("Long MA Period", min_value=20, max_value=200, value=50)
+            initial_capital = st.number_input("Initial Capital ($)", min_value=1000, value=10000, step=1000)
+            commission = st.number_input("Commission Rate (%)", min_value=0.0, max_value=2.0, value=0.1, step=0.01) / 100
         
         # Time period selection
         time_periods = {
@@ -229,12 +252,66 @@ def main():
         if analysis_mode == "Single Stock":
             fetch_button = st.button("🔄 Fetch Data", type="primary", use_container_width=True)
             fetch_enabled = fetch_button and symbol
-        else:
+        elif analysis_mode == "Stock Comparison":
             fetch_button = st.button("🔄 Compare Stocks", type="primary", use_container_width=True)
             fetch_enabled = fetch_button and len(symbols) >= 2
+        else:  # Strategy Backtesting
+            fetch_button = st.button("🔄 Run Backtest", type="primary", use_container_width=True)
+            fetch_enabled = fetch_button and symbol
     
     # Main content area
-    if analysis_mode == "Single Stock" and fetch_enabled:
+    if analysis_mode == "Strategy Backtesting" and fetch_enabled:
+        st.session_state.selected_symbol = symbol
+        
+        with st.spinner(f"Running SMA strategy backtest for {symbol}..."):
+            try:
+                # Fetch historical data for backtesting
+                fetcher = StockDataFetcher(symbol)
+                
+                period = time_periods[selected_period]
+                if use_custom_range and start_date and end_date:
+                    historical = fetcher.get_historical_data_range(start_date, end_date)
+                    period_display = f"{start_date} to {end_date}"
+                else:
+                    historical = fetcher.get_historical_data(period)
+                    period_display = selected_period
+                
+                if historical is not None and not historical.empty:
+                    # Run backtest
+                    backtest_results = backtest_sma_strategy(
+                        historical, 
+                        short_window=short_window, 
+                        long_window=long_window,
+                        initial_capital=initial_capital,
+                        commission=commission
+                    )
+                    
+                    # Calculate performance metrics
+                    metrics = calculate_performance_metrics(backtest_results)
+                    
+                    # Store results in session state
+                    st.session_state.backtest_results = {
+                        'results': backtest_results,
+                        'metrics': metrics,
+                        'symbol': symbol,
+                        'period': period_display,
+                        'params': {
+                            'short_window': short_window,
+                            'long_window': long_window,
+                            'initial_capital': initial_capital,
+                            'commission': commission
+                        }
+                    }
+                    
+                    st.success(f"✅ Backtest completed for {symbol}!")
+                
+                else:
+                    st.error(f"❌ Could not fetch data for {symbol}")
+            
+            except Exception as e:
+                st.error(f"❌ Error running backtest: {str(e)}")
+                
+    elif analysis_mode == "Single Stock" and fetch_enabled:
         st.session_state.selected_symbol = symbol
         
         with st.spinner(f"Fetching data for {symbol}..."):
@@ -318,6 +395,8 @@ def main():
         display_stock_analysis(st.session_state.stock_data)
     elif analysis_mode == "Stock Comparison" and st.session_state.get('comparison_data'):
         display_stock_comparison(st.session_state.comparison_data)
+    elif analysis_mode == "Strategy Backtesting" and st.session_state.get('backtest_results'):
+        display_backtest_results(st.session_state.backtest_results)
     else:
         # Welcome message
         st.markdown("""
@@ -1244,6 +1323,151 @@ def display_current_indicators(indicators, symbol, indicators_config):
                 st.metric(label, value, help=help_text)
     else:
         st.info("Select technical indicators to view current values")
+
+def display_backtest_results(backtest_data):
+    """Display comprehensive strategy backtesting results"""
+    results = backtest_data['results']
+    metrics = backtest_data['metrics'] 
+    symbol = backtest_data['symbol']
+    period = backtest_data['period']
+    params = backtest_data['params']
+    
+    st.header(f"🔄 SMA Strategy Backtest Results - {symbol}")
+    st.markdown(f"**Period:** {period}")
+    
+    # Strategy Parameters
+    st.subheader("📊 Strategy Parameters")
+    param_col1, param_col2, param_col3, param_col4 = st.columns(4)
+    
+    with param_col1:
+        st.metric("Short MA", f"{params['short_window']} days")
+    with param_col2:
+        st.metric("Long MA", f"{params['long_window']} days")
+    with param_col3:
+        st.metric("Initial Capital", f"${params['initial_capital']:,}")
+    with param_col4:
+        st.metric("Commission", f"{params['commission']*100:.2f}%")
+    
+    # Performance Metrics
+    st.subheader("📈 Performance Metrics")
+    
+    metric_col1, metric_col2, metric_col3, metric_col4 = st.columns(4)
+    
+    with metric_col1:
+        st.metric(
+            "Total Return", 
+            f"{metrics['total_return']:.2f}%",
+            delta=f"{metrics['total_return'] - metrics['buy_hold_return']:.2f}% vs Buy & Hold"
+        )
+        st.metric("Final Portfolio Value", f"${metrics['final_value']:,.2f}")
+    
+    with metric_col2:
+        st.metric("Annual Return", f"{metrics['annual_return']:.2f}%")
+        st.metric("Buy & Hold Return", f"{metrics['buy_hold_return']:.2f}%")
+    
+    with metric_col3:
+        st.metric("Sharpe Ratio", f"{metrics['sharpe_ratio']:.2f}")
+        st.metric("Volatility", f"{metrics['volatility']:.2f}%")
+    
+    with metric_col4:
+        max_dd_color = "normal" if metrics['max_drawdown'] > -20 else "inverse"
+        st.metric("Max Drawdown", f"{metrics['max_drawdown']:.2f}%", delta_color=max_dd_color)
+        st.metric("Win Rate", f"{metrics['win_rate']:.1f}%")
+    
+    # Trading Statistics  
+    st.subheader("💰 Trading Statistics")
+    trade_col1, trade_col2 = st.columns(2)
+    
+    with trade_col1:
+        st.metric("Total Trades", metrics['num_trades'])
+    with trade_col2:
+        st.metric("Buy Signals", metrics['num_buy_trades'])
+    
+    # Backtest Chart
+    st.subheader("📊 Strategy Performance Chart")
+    chart = create_backtest_chart(results, symbol)
+    st.plotly_chart(chart, use_container_width=True)
+    
+    # Trade History
+    if results['trades'] and len(results['trades']) > 0:
+        st.subheader("📋 Trade History")
+        trades_df = pd.DataFrame(results['trades'])
+        
+        # Validate required columns exist
+        if 'Date' in trades_df.columns and 'Type' in trades_df.columns and 'Price' in trades_df.columns and 'Value' in trades_df.columns:
+            trades_df['Date'] = pd.to_datetime(trades_df['Date']).dt.strftime('%Y-%m-%d')
+            trades_df['Value'] = trades_df['Value'].apply(lambda x: f"${x:,.2f}")
+            trades_df['Price'] = trades_df['Price'].apply(lambda x: f"${x:.2f}")
+            
+            # Display recent trades with color coding
+            try:
+                def highlight_trades(row):
+                    if row['Type'] == 'Buy':
+                        return ['background-color: #90EE90'] * len(row)
+                    elif row['Type'] == 'Sell':
+                        return ['background-color: #FFB6C1'] * len(row)
+                    else:
+                        return [''] * len(row)
+                
+                styled_df = trades_df.style.apply(highlight_trades, axis=1)
+                st.dataframe(styled_df, use_container_width=True)
+                
+            except Exception as e:
+                st.warning(f"Could not apply styling to trade history: {str(e)}")
+                st.dataframe(trades_df, use_container_width=True)
+        else:
+            st.error("Trade data format is invalid - missing required columns")
+    else:
+        st.info("No trades were executed during the backtest period. This can happen if the strategy conditions were not met or the period was too short.")
+    
+    # Export Options
+    st.subheader("📊 Export Results")
+    export_col1, export_col2 = st.columns(2)
+    
+    with export_col1:
+        # CSV Export
+        if st.button("📄 Export Performance CSV", use_container_width=True):
+            performance_data = {
+                'Date': results['data']['Date'].dt.strftime('%Y-%m-%d'),
+                'Close_Price': results['data']['Close'],
+                'Portfolio_Value': results['data']['Portfolio_Value'], 
+                'Strategy_Return': results['data']['Cumulative_Return'],
+                'Buy_Hold_Return': results['data']['Buy_Hold_Return']
+            }
+            
+            csv_data = pd.DataFrame(performance_data)
+            csv_buffer = io.StringIO()
+            csv_data.to_csv(csv_buffer, index=False)
+            
+            st.download_button(
+                label="⬇️ Download Performance Data",
+                data=csv_buffer.getvalue(),
+                file_name=f"{symbol}_backtest_performance.csv",
+                mime="text/csv"
+            )
+    
+    with export_col2:
+        # PNG Chart Export
+        if st.button("🖼️ Export Chart as PNG", use_container_width=True):
+            try:
+                img_bytes = chart.to_image(format="png", width=1200, height=800)
+                st.download_button(
+                    label="⬇️ Download Chart",
+                    data=img_bytes,
+                    file_name=f"{symbol}_backtest_chart.png",
+                    mime="image/png"
+                )
+            except Exception as e:
+                st.warning("PNG export failed. Generating HTML fallback...")
+                html_buffer = io.StringIO()
+                chart.write_html(html_buffer)
+                st.download_button(
+                    label="⬇️ Download Chart (HTML)",
+                    data=html_buffer.getvalue(),
+                    file_name=f"{symbol}_backtest_chart.html",
+                    mime="text/html"
+                )
+
 
 if __name__ == "__main__":
     main()
