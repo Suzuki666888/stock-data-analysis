@@ -1,0 +1,359 @@
+import streamlit as st
+import yfinance as yf
+import pandas as pd
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+from datetime import datetime, timedelta
+import io
+from utils.stock_data import StockDataFetcher
+from utils.chart_utils import create_stock_chart
+
+# Page configuration
+st.set_page_config(
+    page_title="Stock Data Analysis",
+    page_icon="📈",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Initialize session state
+if 'stock_data' not in st.session_state:
+    st.session_state.stock_data = None
+if 'selected_symbol' not in st.session_state:
+    st.session_state.selected_symbol = ""
+
+def main():
+    st.title("📈 Stock Data Analysis")
+    st.markdown("---")
+    
+    # Sidebar for controls
+    with st.sidebar:
+        st.header("📊 Controls")
+        
+        # Stock symbol input
+        symbol = st.text_input(
+            "Enter Stock Symbol",
+            value=st.session_state.selected_symbol,
+            placeholder="e.g., AAPL, GOOGL, MSFT",
+            help="Enter a valid stock ticker symbol"
+        ).upper()
+        
+        # Time period selection
+        time_periods = {
+            "1 Day": "1d",
+            "1 Week": "5d", 
+            "1 Month": "1mo",
+            "3 Months": "3mo",
+            "6 Months": "6mo",
+            "1 Year": "1y",
+            "2 Years": "2y",
+            "5 Years": "5y"
+        }
+        
+        selected_period = st.selectbox(
+            "Select Time Period",
+            options=list(time_periods.keys()),
+            index=4  # Default to 6 months
+        )
+        
+        # Fetch data button
+        fetch_button = st.button("🔄 Fetch Data", type="primary", use_container_width=True)
+    
+    # Main content area
+    if fetch_button and symbol:
+        st.session_state.selected_symbol = symbol
+        
+        with st.spinner(f"Fetching data for {symbol}..."):
+            try:
+                # Initialize data fetcher
+                fetcher = StockDataFetcher(symbol)
+                
+                # Get stock info and historical data
+                stock_info = fetcher.get_stock_info()
+                historical_data = fetcher.get_historical_data(time_periods[selected_period])
+                
+                if stock_info is None:
+                    st.error(f"❌ Stock symbol '{symbol}' not found. Please check the symbol and try again.")
+                    return
+                
+                if historical_data.empty:
+                    st.error(f"❌ No historical data available for '{symbol}' in the selected time period.")
+                    return
+                
+                st.session_state.stock_data = {
+                    'info': stock_info,
+                    'historical': historical_data,
+                    'symbol': symbol,
+                    'period': selected_period
+                }
+                
+                st.success(f"✅ Successfully loaded data for {symbol}")
+                
+            except Exception as e:
+                st.error(f"❌ Error fetching data: {str(e)}")
+                return
+    
+    # Display data if available
+    if st.session_state.stock_data:
+        display_stock_analysis(st.session_state.stock_data)
+    else:
+        # Welcome message
+        st.markdown("""
+        ### Welcome to Stock Data Analysis! 👋
+        
+        **Get Started:**
+        1. Enter a stock symbol in the sidebar (e.g., AAPL, GOOGL, MSFT)
+        2. Select your preferred time period
+        3. Click "Fetch Data" to load the analysis
+        
+        **Features:**
+        - 📊 Comprehensive financial metrics table
+        - 📈 Interactive stock price charts
+        - 📥 CSV export functionality
+        - 🔄 Real-time data from Yahoo Finance
+        """)
+
+def display_stock_analysis(stock_data):
+    """Display the complete stock analysis"""
+    info = stock_data['info']
+    historical = stock_data['historical']
+    symbol = stock_data['symbol']
+    period = stock_data['period']
+    
+    # Company header
+    col1, col2 = st.columns([3, 1])
+    
+    with col1:
+        company_name = info.get('longName', symbol)
+        st.header(f"{company_name} ({symbol})")
+        
+        # Current price and change
+        current_price = info.get('currentPrice', info.get('regularMarketPrice', 'N/A'))
+        previous_close = info.get('previousClose', 'N/A')
+        
+        if current_price != 'N/A' and previous_close != 'N/A':
+            change = current_price - previous_close
+            change_percent = (change / previous_close) * 100
+            
+            color = "green" if change >= 0 else "red"
+            arrow = "↗️" if change >= 0 else "↘️"
+            
+            st.markdown(f"""
+            <div style="font-size: 24px; font-weight: bold;">
+                ${current_price:.2f} 
+                <span style="color: {color};">{arrow} ${change:+.2f} ({change_percent:+.2f}%)</span>
+            </div>
+            """, unsafe_allow_html=True)
+        else:
+            st.markdown(f"**Current Price:** ${current_price}")
+    
+    with col2:
+        # CSV Download button
+        csv_data = prepare_csv_data(info, historical)
+        csv_file = csv_data.to_csv(index=False)
+        
+        st.download_button(
+            label="📥 Download CSV",
+            data=csv_file,
+            file_name=f"{symbol}_analysis_{datetime.now().strftime('%Y%m%d')}.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+    
+    st.markdown("---")
+    
+    # Financial metrics table
+    st.subheader("📊 Key Financial Metrics")
+    
+    metrics_data = prepare_metrics_table(info)
+    
+    # Display metrics in columns
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        st.markdown("**Market Data**")
+        market_metrics = metrics_data[metrics_data['Category'] == 'Market Data']
+        st.dataframe(market_metrics[['Metric', 'Value']], hide_index=True, use_container_width=True)
+    
+    with col2:
+        st.markdown("**Valuation**")
+        valuation_metrics = metrics_data[metrics_data['Category'] == 'Valuation']
+        st.dataframe(valuation_metrics[['Metric', 'Value']], hide_index=True, use_container_width=True)
+    
+    with col3:
+        st.markdown("**Financial Health**")
+        financial_metrics = metrics_data[metrics_data['Category'] == 'Financial Health']
+        st.dataframe(financial_metrics[['Metric', 'Value']], hide_index=True, use_container_width=True)
+    
+    st.markdown("---")
+    
+    # Interactive chart
+    st.subheader(f"📈 Stock Price Chart - {period}")
+    
+    if not historical.empty:
+        chart = create_stock_chart(historical, symbol, period)
+        st.plotly_chart(chart, use_container_width=True)
+        
+        # Historical data statistics
+        st.subheader("📋 Historical Data Summary")
+        
+        col1, col2, col3, col4 = st.columns(4)
+        
+        with col1:
+            st.metric("Highest Price", f"${historical['High'].max():.2f}")
+        
+        with col2:
+            st.metric("Lowest Price", f"${historical['Low'].min():.2f}")
+        
+        with col3:
+            avg_volume = historical['Volume'].mean()
+            st.metric("Average Volume", f"{avg_volume:,.0f}")
+        
+        with col4:
+            price_change = ((historical['Close'].iloc[-1] - historical['Close'].iloc[0]) / historical['Close'].iloc[0]) * 100
+            st.metric("Period Return", f"{price_change:+.2f}%")
+    
+    else:
+        st.warning("No historical data available for the selected time period.")
+
+def prepare_metrics_table(info):
+    """Prepare financial metrics table"""
+    metrics = []
+    
+    # Market Data
+    market_data = [
+        ("Current Price", format_currency(info.get('currentPrice', info.get('regularMarketPrice')))),
+        ("Previous Close", format_currency(info.get('previousClose'))),
+        ("Open", format_currency(info.get('open', info.get('regularMarketOpen')))),
+        ("Day Range", f"${info.get('dayLow', 'N/A')} - ${info.get('dayHigh', 'N/A')}" if info.get('dayLow') else 'N/A'),
+        ("52 Week Range", f"${info.get('fiftyTwoWeekLow', 'N/A')} - ${info.get('fiftyTwoWeekHigh', 'N/A')}" if info.get('fiftyTwoWeekLow') else 'N/A'),
+        ("Volume", format_number(info.get('volume', info.get('regularMarketVolume')))),
+        ("Avg Volume", format_number(info.get('averageVolume'))),
+    ]
+    
+    for metric, value in market_data:
+        metrics.append({"Category": "Market Data", "Metric": metric, "Value": value})
+    
+    # Valuation
+    valuation_data = [
+        ("Market Cap", format_currency(info.get('marketCap'), is_large=True)),
+        ("Enterprise Value", format_currency(info.get('enterpriseValue'), is_large=True)),
+        ("P/E Ratio", format_ratio(info.get('trailingPE'))),
+        ("Forward P/E", format_ratio(info.get('forwardPE'))),
+        ("PEG Ratio", format_ratio(info.get('pegRatio'))),
+        ("Price/Book", format_ratio(info.get('priceToBook'))),
+        ("Price/Sales", format_ratio(info.get('priceToSalesTrailing12Months'))),
+    ]
+    
+    for metric, value in valuation_data:
+        metrics.append({"Category": "Valuation", "Metric": metric, "Value": value})
+    
+    # Financial Health
+    financial_data = [
+        ("Beta", format_ratio(info.get('beta'))),
+        ("EPS", format_currency(info.get('trailingEps'))),
+        ("Forward EPS", format_currency(info.get('forwardEps'))),
+        ("Dividend Yield", format_percentage(info.get('dividendYield'))),
+        ("Dividend Rate", format_currency(info.get('dividendRate'))),
+        ("Payout Ratio", format_percentage(info.get('payoutRatio'))),
+        ("Book Value", format_currency(info.get('bookValue'))),
+    ]
+    
+    for metric, value in financial_data:
+        metrics.append({"Category": "Financial Health", "Metric": metric, "Value": value})
+    
+    return pd.DataFrame(metrics)
+
+def prepare_csv_data(info, historical):
+    """Prepare data for CSV export"""
+    # Combine key metrics and historical data
+    csv_data = []
+    
+    # Add key metrics as rows
+    key_metrics = {
+        'Symbol': info.get('symbol', 'N/A'),
+        'Company Name': info.get('longName', 'N/A'),
+        'Current Price': info.get('currentPrice', info.get('regularMarketPrice', 'N/A')),
+        'Previous Close': info.get('previousClose', 'N/A'),
+        'Market Cap': info.get('marketCap', 'N/A'),
+        'P/E Ratio': info.get('trailingPE', 'N/A'),
+        'Dividend Yield': info.get('dividendYield', 'N/A'),
+        'Beta': info.get('beta', 'N/A'),
+        '52 Week High': info.get('fiftyTwoWeekHigh', 'N/A'),
+        '52 Week Low': info.get('fiftyTwoWeekLow', 'N/A'),
+    }
+    
+    # Create a summary section
+    summary_df = pd.DataFrame([key_metrics])
+    
+    # Add historical data
+    historical_copy = historical.copy()
+    historical_copy.reset_index(inplace=True)
+    historical_copy['Date'] = historical_copy['Date'].dt.strftime('%Y-%m-%d')
+    
+    # Combine both datasets
+    combined_df = pd.concat([
+        pd.DataFrame([{'Section': 'Company Summary'}]),
+        summary_df,
+        pd.DataFrame([{'Section': 'Historical Data'}]),
+        historical_copy
+    ], ignore_index=True)
+    
+    return combined_df
+
+def format_currency(value, is_large=False):
+    """Format currency values"""
+    if value is None or value == 'N/A':
+        return 'N/A'
+    
+    try:
+        if is_large and value >= 1e9:
+            return f"${value/1e9:.2f}B"
+        elif is_large and value >= 1e6:
+            return f"${value/1e6:.2f}M"
+        elif is_large and value >= 1e3:
+            return f"${value/1e3:.2f}K"
+        else:
+            return f"${value:.2f}"
+    except (ValueError, TypeError):
+        return 'N/A'
+
+def format_number(value):
+    """Format large numbers"""
+    if value is None or value == 'N/A':
+        return 'N/A'
+    
+    try:
+        if value >= 1e9:
+            return f"{value/1e9:.2f}B"
+        elif value >= 1e6:
+            return f"{value/1e6:.2f}M"
+        elif value >= 1e3:
+            return f"{value/1e3:.2f}K"
+        else:
+            return f"{value:,.0f}"
+    except (ValueError, TypeError):
+        return 'N/A'
+
+def format_ratio(value):
+    """Format ratio values"""
+    if value is None or value == 'N/A':
+        return 'N/A'
+    
+    try:
+        return f"{value:.2f}"
+    except (ValueError, TypeError):
+        return 'N/A'
+
+def format_percentage(value):
+    """Format percentage values"""
+    if value is None or value == 'N/A':
+        return 'N/A'
+    
+    try:
+        return f"{value*100:.2f}%"
+    except (ValueError, TypeError):
+        return 'N/A'
+
+if __name__ == "__main__":
+    main()
