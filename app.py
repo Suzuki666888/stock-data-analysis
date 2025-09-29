@@ -9,6 +9,7 @@ from utils.stock_data import StockDataFetcher
 from utils.chart_utils import create_stock_chart, calculate_technical_indicators
 from utils.chart_utils_enhanced import create_dynamic_technical_chart
 from utils.strategy_backtesting import backtest_sma_strategy, calculate_performance_metrics, create_backtest_chart
+from utils.custom_indicators import CustomIndicatorManager, create_custom_indicator_ui
 
 # Page configuration
 st.set_page_config(
@@ -25,8 +26,21 @@ if 'selected_symbol' not in st.session_state:
     st.session_state.selected_symbol = ""
 if 'comparison_data' not in st.session_state:
     st.session_state.comparison_data = None
+if 'custom_indicator_manager' not in st.session_state:
+    st.session_state.custom_indicator_manager = CustomIndicatorManager()
 
 def main():
+    # Check for and apply pending configuration loads
+    if 'pending_config_load' in st.session_state:
+        config_data = st.session_state.pending_config_load
+        # Apply configuration to session state before widgets are created
+        st.session_state.checkbox_ma = config_data.get("ma", False)
+        st.session_state.checkbox_bollinger = config_data.get("bollinger", False)
+        st.session_state.checkbox_macd = config_data.get("macd", False)
+        st.session_state.checkbox_rsi = config_data.get("rsi", False)
+        # Clear the pending load
+        del st.session_state.pending_config_load
+    
     st.title("📈 Stock Data Analysis")
     st.markdown("---")
     
@@ -194,6 +208,11 @@ def main():
             show_ma = show_bollinger = show_macd = show_rsi = False
         
         st.markdown("---")
+        
+        # Custom Indicator Panel (only for single stock and comparison modes)
+        if analysis_mode in ["Single Stock", "Stock Comparison"]:
+            create_custom_indicator_ui(st.session_state.custom_indicator_manager)
+            st.markdown("---")
         
         # Chart Type Selection
         chart_type = st.selectbox(

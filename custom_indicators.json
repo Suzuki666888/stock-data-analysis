@@ -1,0 +1,35 @@
+{
+  "saved_configs": {
+    "我的测试配置": {
+      "name": "我的测试配置",
+      "description": "测试用的自定义配置",
+      "config": {
+        "ma": false,
+        "bollinger": true,
+        "macd": true,
+        "rsi": true
+      },
+      "created": "2025-09-29T15:21:15.829088",
+      "last_used": "2025-09-29T15:22:00.806713",
+      "usage_count": 1
+    },
+    "我的自定义指标": {
+      "name": "我的自定义指标",
+      "description": "RSI和布林带的组合分析",
+      "config": {
+        "ma": false,
+        "bollinger": true,
+        "macd": false,
+        "rsi": true
+      },
+      "created": "2025-09-29T15:26:16.167432",
+      "last_used": "2025-09-29T15:26:46.965090",
+      "usage_count": 1
+    }
+  },
+  "metadata": {
+    "version": "1.0",
+    "created": "2025-09-29T15:19:59.839816",
+    "last_updated": "2025-09-29T15:26:46.965112"
+  }
+}
