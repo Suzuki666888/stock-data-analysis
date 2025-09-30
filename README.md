@@ -42,22 +42,6 @@
 
 ---
 
-## 🖼️ 界面展示
-
-<div align="center">
-
-### 📊 专业级交易界面
-![专业金融分析界面](attached_assets/stock_images/professional_financi_f793007e.jpg)
-*实时数据展示与多维度分析面板*
-
-### 📈 高级图表分析
-![高级图表系统](attached_assets/stock_images/professional_financi_519ce461.jpg)
-*交互式图表与技术指标可视化*
-
-</div>
-
----
-
 ## 💪 核心优势
 
 基于Streamlit构建的专业股票分析平台，集成实时数据获取、技术指标计算、策略回测、AI情绪分析和专业报告生成于一体。无论您是金融专业学生、个人投资者还是量化研究者，都能在这里找到所需的分析工具。
