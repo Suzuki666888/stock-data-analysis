@@ -308,6 +308,30 @@ st.markdown("""
     footer {visibility: hidden;}
     header {visibility: hidden;}
     
+    /* Force all backgrounds to be dark */
+    .main, .block-container, section[data-testid="stMain"] {
+        background: transparent !important;
+    }
+    
+    div[data-testid="stVerticalBlock"], div[data-testid="stHorizontalBlock"] {
+        background: transparent !important;
+    }
+    
+    /* Override any white backgrounds */
+    .stMarkdown, .element-container {
+        background: transparent !important;
+    }
+    
+    /* Ensure columns are transparent */
+    [data-testid="column"] {
+        background: transparent !important;
+    }
+    
+    /* Fix any remaining white containers */
+    div.row-widget, div.stButton {
+        background: transparent !important;
+    }
+    
     /* Loading animation enhancement */
     .stSpinner > div {
         border-color: #667eea !important;

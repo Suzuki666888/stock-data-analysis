@@ -363,6 +363,30 @@ st.markdown("""
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
     
+    /* Force all backgrounds to be dark */
+    .main, .block-container, section[data-testid="stMain"] {
+        background: transparent !important;
+    }
+    
+    div[data-testid="stVerticalBlock"], div[data-testid="stHorizontalBlock"] {
+        background: transparent !important;
+    }
+    
+    /* Override any white backgrounds */
+    .stMarkdown, .element-container {
+        background: transparent !important;
+    }
+    
+    /* Ensure columns are transparent */
+    [data-testid="column"] {
+        background: transparent !important;
+    }
+    
+    /* Fix any remaining white containers */
+    div.row-widget, div.stButton {
+        background: transparent !important;
+    }
+    
     /* Responsive */
     @media (max-width: 768px) {
         .dashboard-title { font-size: 2.5em; }
