@@ -14,8 +14,8 @@ class StockDataFetcher:
     def get_stock_info(self):
         """Fetch basic stock information"""
         try:
-            # Add delay to avoid rate limiting
-            time.sleep(0.5)
+            # Add delay to avoid rate limiting (increased for stricter networks)
+            time.sleep(1.5)
             info = self.ticker.info
             
             # Check if the ticker is valid by looking for key fields
@@ -39,11 +39,11 @@ class StockDataFetcher:
             try:
                 # Add delay to avoid rate limiting
                 if attempt > 0:
-                    wait_time = attempt * 2  # Progressive delay
+                    wait_time = attempt * 3  # Progressive delay (increased)
                     st.info(f"⏳ 重试中... (尝试 {attempt + 1}/{max_retries})，等待 {wait_time} 秒")
                     time.sleep(wait_time)
                 else:
-                    time.sleep(0.5)
+                    time.sleep(1.5)  # Initial delay increased
                 
                 # Map period to valid yfinance periods
                 period_mapping = {
@@ -150,7 +150,7 @@ class StockDataFetcher:
         """Validate if the stock symbol exists"""
         try:
             # Use a simpler validation method to avoid extra API calls
-            time.sleep(0.3)
+            time.sleep(1.0)
             data = self.ticker.history(period="5d")
             return not data.empty
         
