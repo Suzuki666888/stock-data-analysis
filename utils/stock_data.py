@@ -2,6 +2,7 @@ import yfinance as yf
 import pandas as pd
 from datetime import datetime, timedelta
 import streamlit as st
+import time
 
 class StockDataFetcher:
     """Class to handle stock data fetching from Yahoo Finance"""
@@ -13,6 +14,8 @@ class StockDataFetcher:
     def get_stock_info(self):
         """Fetch basic stock information"""
         try:
+            # Add delay to avoid rate limiting
+            time.sleep(0.5)
             info = self.ticker.info
             
             # Check if the ticker is valid by looking for key fields
@@ -22,51 +25,76 @@ class StockDataFetcher:
             return info
         
         except Exception as e:
-            st.error(f"Error fetching stock info: {str(e)}")
+            error_msg = str(e)
+            # Check for rate limit errors
+            if "Too Many Requests" in error_msg or "429" in error_msg:
+                st.warning("⏳ Yahoo Finance速率限制 - 请等待30秒后重试")
+                return None
+            st.error(f"获取股票信息时出错：{error_msg}")
             return None
     
-    def get_historical_data(self, period="1y"):
-        """Fetch historical stock data"""
-        try:
-            # Map period to valid yfinance periods
-            period_mapping = {
-                "1d": "1d",
-                "5d": "5d", 
-                "1mo": "1mo",
-                "3mo": "3mo",
-                "6mo": "6mo",
-                "1y": "1y",
-                "2y": "2y",
-                "5y": "5y",
-                "10y": "10y",
-                "ytd": "ytd",
-                "max": "max"
-            }
+    def get_historical_data(self, period="1y", max_retries=3):
+        """Fetch historical stock data with retry logic"""
+        for attempt in range(max_retries):
+            try:
+                # Add delay to avoid rate limiting
+                if attempt > 0:
+                    wait_time = attempt * 2  # Progressive delay
+                    st.info(f"⏳ 重试中... (尝试 {attempt + 1}/{max_retries})，等待 {wait_time} 秒")
+                    time.sleep(wait_time)
+                else:
+                    time.sleep(0.5)
+                
+                # Map period to valid yfinance periods
+                period_mapping = {
+                    "1d": "1d",
+                    "5d": "5d", 
+                    "1mo": "1mo",
+                    "3mo": "3mo",
+                    "6mo": "6mo",
+                    "1y": "1y",
+                    "2y": "2y",
+                    "5y": "5y",
+                    "10y": "10y",
+                    "ytd": "ytd",
+                    "max": "max"
+                }
+                
+                yf_period = period_mapping.get(period, "1y")
+                
+                # For 1 day, we need different interval
+                if period == "1d":
+                    data = self.ticker.history(period="1d", interval="1m")
+                else:
+                    data = self.ticker.history(period=yf_period)
+                
+                if data.empty:
+                    return pd.DataFrame()
+                
+                # Reset index to make Date a column
+                data.reset_index(inplace=True)
+                
+                # Ensure we have the required columns
+                required_columns = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume']
+                if not all(col in data.columns for col in required_columns):
+                    return pd.DataFrame()
+                
+                return data
             
-            yf_period = period_mapping.get(period, "1y")
-            
-            # For 1 day, we need different interval
-            if period == "1d":
-                data = self.ticker.history(period="1d", interval="1m")
-            else:
-                data = self.ticker.history(period=yf_period)
-            
-            if data.empty:
-                return pd.DataFrame()
-            
-            # Reset index to make Date a column
-            data.reset_index(inplace=True)
-            
-            # Ensure we have the required columns
-            required_columns = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume']
-            if not all(col in data.columns for col in required_columns):
-                return pd.DataFrame()
-            
-            return data
+            except Exception as e:
+                error_msg = str(e)
+                # Check for rate limit errors
+                if "Too Many Requests" in error_msg or "429" in error_msg:
+                    if attempt < max_retries - 1:
+                        continue  # Retry
+                    else:
+                        st.error("⚠️ Yahoo Finance速率限制 - 请等待1-2分钟后重试")
+                        return pd.DataFrame()
+                else:
+                    st.error(f"获取历史数据时出错：{error_msg}")
+                    return pd.DataFrame()
         
-        except Exception as e:
-            st.error(f"Error fetching historical data: {str(e)}")
-            return pd.DataFrame()
+        return pd.DataFrame()
     
     def get_historical_data_range(self, start_date, end_date):
         """Fetch historical stock data for a specific date range"""
@@ -121,8 +149,10 @@ class StockDataFetcher:
     def validate_symbol(self):
         """Validate if the stock symbol exists"""
         try:
-            info = self.get_stock_info()
-            return info is not None
+            # Use a simpler validation method to avoid extra API calls
+            time.sleep(0.3)
+            data = self.ticker.history(period="5d")
+            return not data.empty
         
         except:
             return False
