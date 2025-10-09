@@ -21,127 +21,315 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS for enhanced UI
+# Enterprise-grade CSS for Analysis Platform
 st.markdown("""
 <style>
-    /* Main app styling */
-    .stApp {
-        background: linear-gradient(135deg, #1e1e2e 0%, #2d2d44 100%);
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+    
+    * {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
     
-    /* Sidebar styling */
+    /* Animated gradient background */
+    .stApp {
+        background: linear-gradient(-45deg, #0a0e27, #1a1f3a, #0f1729, #1e2139);
+        background-size: 400% 400%;
+        animation: gradientShift 15s ease infinite;
+    }
+    
+    @keyframes gradientShift {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+    
+    /* Premium sidebar with glassmorphism */
     [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+        background: linear-gradient(180deg, rgba(102, 126, 234, 0.15) 0%, rgba(118, 75, 162, 0.15) 100%);
+        backdrop-filter: blur(25px);
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
     }
     
     [data-testid="stSidebar"] * {
         color: white !important;
     }
     
-    /* Title styling */
-    h1 {
-        background: linear-gradient(120deg, #667eea 0%, #f093fb 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        font-weight: 800;
-        margin-bottom: 30px;
-    }
-    
-    /* Card-like containers */
-    .element-container {
+    [data-testid="stSidebar"] .stSelectbox, [data-testid="stSidebar"] .stTextInput {
         background: rgba(255, 255, 255, 0.05);
-        border-radius: 15px;
-        padding: 15px;
-        margin: 10px 0;
+        border-radius: 12px;
         border: 1px solid rgba(255, 255, 255, 0.1);
     }
     
-    /* Metric cards */
-    [data-testid="stMetricValue"] {
-        font-size: 2em;
+    /* Title with gradient animation */
+    h1 {
+        font-size: 3.5em;
+        font-weight: 900;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 40px;
+        animation: titlePulse 3s ease-in-out infinite;
+    }
+    
+    @keyframes titlePulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.9; }
+    }
+    
+    h2, h3 {
+        color: white;
         font-weight: 700;
-        background: linear-gradient(120deg, #fbbf24 0%, #f59e0b 100%);
+    }
+    
+    /* Premium metric cards */
+    [data-testid="stMetric"] {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.12) 0%, rgba(118, 75, 162, 0.12) 100%);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(102, 126, 234, 0.3);
+        border-radius: 20px;
+        padding: 25px;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    [data-testid="stMetric"]:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 40px rgba(102, 126, 234, 0.4);
+        border-color: rgba(102, 126, 234, 0.6);
+    }
+    
+    [data-testid="stMetricValue"] {
+        font-size: 2.5em !important;
+        font-weight: 800 !important;
+        background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         background-clip: text;
     }
     
-    /* Button styling */
+    [data-testid="stMetricLabel"] {
+        font-size: 1.1em !important;
+        color: rgba(255, 255, 255, 0.8) !important;
+        font-weight: 600 !important;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    
+    /* Enhanced button styling */
     .stButton>button {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         color: white;
-        border-radius: 25px;
-        padding: 12px 30px;
-        font-weight: 600;
+        border-radius: 30px;
+        padding: 15px 40px;
+        font-weight: 700;
+        font-size: 1.05em;
         border: none;
-        transition: all 0.3s ease;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
     }
     
     .stButton>button:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 15px 35px rgba(102, 126, 234, 0.5);
     }
     
-    /* Tab styling */
+    /* Premium tab styling */
     .stTabs [data-baseweb="tab-list"] {
-        gap: 8px;
-        background: rgba(255, 255, 255, 0.05);
-        border-radius: 15px;
-        padding: 8px;
+        gap: 10px;
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(15px);
+        border-radius: 20px;
+        padding: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
     }
     
     .stTabs [data-baseweb="tab"] {
-        border-radius: 10px;
-        color: white;
+        border-radius: 15px;
+        color: rgba(255, 255, 255, 0.7);
         background: transparent;
-        font-weight: 500;
+        font-weight: 600;
+        padding: 12px 25px;
+        transition: all 0.3s ease;
+    }
+    
+    .stTabs [data-baseweb="tab"]:hover {
+        background: rgba(255, 255, 255, 0.05);
+        color: white;
     }
     
     .stTabs [aria-selected="true"] {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white !important;
+        box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    /* Enhanced input fields */
+    .stTextInput>div>div>input, .stNumberInput>div>div>input {
+        background: rgba(255, 255, 255, 0.08);
+        color: white;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        padding: 12px 18px;
+        font-size: 1.05em;
+        transition: all 0.3s ease;
+    }
+    
+    .stTextInput>div>div>input:focus, .stNumberInput>div>div>input:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+        background: rgba(255, 255, 255, 0.12);
+    }
+    
+    /* Premium expander */
+    .streamlit-expanderHeader {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        backdrop-filter: blur(15px);
+        border-radius: 15px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: white;
+        font-weight: 700;
+        font-size: 1.1em;
+        padding: 18px;
+        transition: all 0.3s ease;
+    }
+    
+    .streamlit-expanderHeader:hover {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.2) 0%, rgba(118, 75, 162, 0.2) 100%);
+        border-color: rgba(102, 126, 234, 0.4);
+    }
+    
+    /* Enhanced messages */
+    .stSuccess {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.15) 100%);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        border-left: 4px solid #10b981;
         color: white;
     }
     
-    /* Input field styling */
-    .stTextInput>div>div>input {
-        background: rgba(255, 255, 255, 0.1);
+    .stInfo {
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(37, 99, 235, 0.15) 100%);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        border-left: 4px solid #3b82f6;
         color: white;
-        border-radius: 10px;
+    }
+    
+    .stWarning {
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(217, 119, 6, 0.15) 100%);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        border-left: 4px solid #f59e0b;
+        color: white;
+    }
+    
+    .stError {
+        background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.15) 100%);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        border-left: 4px solid #ef4444;
+        color: white;
+    }
+    
+    /* Premium DataFrame */
+    .dataframe {
+        background: rgba(255, 255, 255, 0.03) !important;
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .dataframe th {
+        background: rgba(102, 126, 234, 0.2) !important;
+        color: white !important;
+        font-weight: 700;
+        border-bottom: 2px solid rgba(102, 126, 234, 0.4) !important;
+    }
+    
+    .dataframe td {
+        color: rgba(255, 255, 255, 0.9) !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    }
+    
+    /* Chart container with glassmorphism */
+    .js-plotly-plot {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%) !important;
+        backdrop-filter: blur(15px);
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+    
+    /* Select box styling */
+    .stSelectbox>div>div {
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
         border: 1px solid rgba(255, 255, 255, 0.2);
     }
     
-    /* Expander styling */
-    .streamlit-expanderHeader {
-        background: rgba(255, 255, 255, 0.05);
-        border-radius: 10px;
+    /* Radio button styling */
+    .stRadio>div {
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 15px;
+        padding: 15px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .stRadio label {
         color: white;
         font-weight: 600;
     }
     
-    /* Success/Info/Warning messages */
-    .stSuccess, .stInfo, .stWarning {
-        background: rgba(255, 255, 255, 0.1);
-        border-radius: 10px;
-        border-left: 4px solid #10b981;
+    /* Checkbox styling */
+    .stCheckbox label {
+        color: white;
+        font-weight: 600;
     }
     
-    /* DataFrame styling */
-    .dataframe {
-        background: rgba(255, 255, 255, 0.05) !important;
-        color: white !important;
-        border-radius: 10px;
+    /* Download button */
+    .stDownloadButton>button {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        border-radius: 25px;
+        padding: 12px 35px;
+        font-weight: 700;
+        border: none;
+        transition: all 0.3s ease;
     }
     
-    /* Hide Streamlit elements */
+    .stDownloadButton>button:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 28px rgba(16, 185, 129, 0.4);
+    }
+    
+    /* Hide Streamlit branding */
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
+    header {visibility: hidden;}
     
-    /* Plotly chart background */
-    .js-plotly-plot {
-        background: rgba(255, 255, 255, 0.05) !important;
-        border-radius: 15px;
-        padding: 10px;
+    /* Loading animation enhancement */
+    .stSpinner > div {
+        border-color: #667eea !important;
+    }
+    
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+    
+    ::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+    }
+    
+    ::-webkit-scrollbar-thumb {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 10px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+        background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
     }
 </style>
 """, unsafe_allow_html=True)

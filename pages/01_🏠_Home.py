@@ -4,332 +4,600 @@ from datetime import datetime
 
 # Page configuration
 st.set_page_config(
-    page_title="Stock Analysis Platform - Home",
+    page_title="Stock Analysis Platform - Enterprise Edition",
     page_icon="📈",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
 
-# Custom CSS for professional styling
+# Enterprise-grade CSS with glassmorphism and advanced animations
 st.markdown("""
 <style>
-    /* Main background gradient */
-    .stApp {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+    
+    * {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
     
-    /* Hero section styling */
-    .hero-section {
-        text-align: center;
-        padding: 60px 20px;
-        color: white;
+    /* Main background with animated gradient */
+    .stApp {
+        background: linear-gradient(-45deg, #0a0e27, #1a1f3a, #0f1729, #1e2139);
+        background-size: 400% 400%;
+        animation: gradientShift 15s ease infinite;
+    }
+    
+    @keyframes gradientShift {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+    
+    /* Glassmorphism hero section */
+    .hero-container {
+        position: relative;
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(20px);
+        border-radius: 30px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 80px 60px;
+        margin: 40px auto;
+        max-width: 1400px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
     }
     
     .hero-title {
-        font-size: 4.5em;
-        font-weight: 800;
-        margin-bottom: 20px;
-        background: linear-gradient(120deg, #ffffff 0%, #e0e7ff 100%);
+        font-size: 5.5em;
+        font-weight: 900;
+        line-height: 1.1;
+        margin-bottom: 30px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         background-clip: text;
-        animation: fadeInUp 1s ease-out;
+        animation: titleFloat 3s ease-in-out infinite;
+        text-align: center;
+    }
+    
+    @keyframes titleFloat {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-10px); }
     }
     
     .hero-subtitle {
-        font-size: 1.5em;
-        margin-bottom: 40px;
-        color: #e0e7ff;
-        animation: fadeInUp 1.2s ease-out;
-    }
-    
-    /* Feature cards */
-    .feature-card {
-        background: rgba(255, 255, 255, 0.1);
-        backdrop-filter: blur(10px);
-        border-radius: 20px;
-        padding: 30px;
-        margin: 20px 10px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-        color: white;
-    }
-    
-    .feature-card:hover {
-        transform: translateY(-10px);
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-        background: rgba(255, 255, 255, 0.15);
-    }
-    
-    .feature-icon {
-        font-size: 3em;
-        margin-bottom: 15px;
-    }
-    
-    .feature-title {
         font-size: 1.8em;
-        font-weight: 600;
-        margin-bottom: 10px;
+        font-weight: 400;
+        color: rgba(255, 255, 255, 0.8);
+        text-align: center;
+        margin-bottom: 50px;
+        letter-spacing: 0.5px;
     }
     
-    .feature-description {
-        font-size: 1.1em;
-        opacity: 0.9;
-        line-height: 1.6;
+    /* Floating particles background effect */
+    .particles {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
     }
     
-    /* Stats section */
-    .stats-container {
-        display: flex;
-        justify-content: space-around;
-        margin: 40px 0;
-        flex-wrap: wrap;
+    /* Premium stats cards with glassmorphism */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 25px;
+        margin: 60px auto;
+        max-width: 1400px;
     }
     
     .stat-card {
-        background: rgba(255, 255, 255, 0.15);
-        backdrop-filter: blur(10px);
-        border-radius: 15px;
-        padding: 30px;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 25px;
+        padding: 40px;
         text-align: center;
-        min-width: 200px;
-        margin: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.3);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+        transition: left 0.5s;
+    }
+    
+    .stat-card:hover::before {
+        left: 100%;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-15px) scale(1.02);
+        box-shadow: 0 30px 60px -15px rgba(102, 126, 234, 0.5);
+        border-color: rgba(102, 126, 234, 0.6);
     }
     
     .stat-number {
-        font-size: 3em;
-        font-weight: 700;
-        color: #fbbf24;
-        margin-bottom: 10px;
+        font-size: 4em;
+        font-weight: 800;
+        background: linear-gradient(135deg, #667eea 0%, #f093fb 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin: 15px 0;
+        display: block;
     }
     
     .stat-label {
         font-size: 1.2em;
-        color: #e0e7ff;
+        color: rgba(255, 255, 255, 0.7);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 2px;
     }
     
-    /* Tech stack badges */
-    .tech-badge {
+    .stat-description {
+        font-size: 0.95em;
+        color: rgba(255, 255, 255, 0.5);
+        margin-top: 10px;
+    }
+    
+    /* Premium feature cards */
+    .features-section {
+        max-width: 1400px;
+        margin: 80px auto;
+    }
+    
+    .section-title {
+        font-size: 3.5em;
+        font-weight: 800;
+        text-align: center;
+        margin-bottom: 60px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 30px;
+        margin-top: 40px;
+    }
+    
+    .feature-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 25px;
+        padding: 45px;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .feature-card::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
+        transform: scaleX(0);
+        transition: transform 0.4s ease;
+    }
+    
+    .feature-card:hover::after {
+        transform: scaleX(1);
+    }
+    
+    .feature-card:hover {
+        transform: translateY(-10px);
+        border-color: rgba(102, 126, 234, 0.5);
+        box-shadow: 0 25px 50px -12px rgba(102, 126, 234, 0.3);
+    }
+    
+    .feature-icon {
+        font-size: 4em;
+        margin-bottom: 25px;
         display: inline-block;
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 20px;
-        padding: 8px 20px;
-        margin: 5px;
-        color: white;
-        font-weight: 500;
-        border: 1px solid rgba(255, 255, 255, 0.3);
+        animation: iconFloat 3s ease-in-out infinite;
     }
     
-    /* CTA button */
+    @keyframes iconFloat {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(-8px) rotate(5deg); }
+    }
+    
+    .feature-title {
+        font-size: 2em;
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 20px;
+    }
+    
+    .feature-description {
+        font-size: 1.1em;
+        color: rgba(255, 255, 255, 0.7);
+        line-height: 1.8;
+    }
+    
+    .feature-list {
+        margin-top: 20px;
+        padding-left: 0;
+        list-style: none;
+    }
+    
+    .feature-list li {
+        padding: 10px 0;
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 1.05em;
+        position: relative;
+        padding-left: 30px;
+    }
+    
+    .feature-list li::before {
+        content: '✓';
+        position: absolute;
+        left: 0;
+        color: #667eea;
+        font-weight: bold;
+        font-size: 1.2em;
+    }
+    
+    /* Premium CTA button */
+    .cta-container {
+        text-align: center;
+        margin: 80px auto;
+        max-width: 1400px;
+    }
+    
     .cta-button {
-        background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-        color: #1f2937;
-        padding: 18px 50px;
-        font-size: 1.3em;
+        display: inline-block;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 25px 70px;
+        font-size: 1.5em;
         font-weight: 700;
         border-radius: 50px;
-        border: none;
-        cursor: pointer;
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
         text-decoration: none;
-        display: inline-block;
-        margin: 20px;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 2px solid transparent;
+        box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .cta-button::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        transition: left 0.5s;
+    }
+    
+    .cta-button:hover::before {
+        left: 100%;
     }
     
     .cta-button:hover {
-        transform: scale(1.05);
-        box-shadow: 0 10px 30px rgba(251, 191, 36, 0.4);
+        transform: translateY(-5px) scale(1.05);
+        box-shadow: 0 25px 50px rgba(102, 126, 234, 0.6);
+        border-color: rgba(255, 255, 255, 0.5);
     }
     
-    /* Animations */
-    @keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(30px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
+    /* Tech stack badges */
+    .tech-stack {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 15px;
+        margin: 60px auto;
+        max-width: 1200px;
+    }
+    
+    .tech-badge {
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 50px;
+        padding: 15px 30px;
+        color: white;
+        font-weight: 600;
+        font-size: 1.1em;
+        transition: all 0.3s ease;
+    }
+    
+    .tech-badge:hover {
+        background: rgba(102, 126, 234, 0.2);
+        border-color: #667eea;
+        transform: translateY(-3px);
     }
     
     /* Team section */
-    .team-section {
-        background: rgba(255, 255, 255, 0.1);
-        border-radius: 20px;
-        padding: 40px;
-        margin: 40px 0;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        color: white;
+    .team-container {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 30px;
+        padding: 60px;
+        margin: 80px auto;
+        max-width: 1200px;
+        text-align: center;
     }
     
     .team-title {
-        font-size: 2.5em;
-        font-weight: 700;
-        margin-bottom: 20px;
-        text-align: center;
+        font-size: 3em;
+        font-weight: 800;
+        background: linear-gradient(135deg, #667eea 0%, #f093fb 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 30px;
     }
     
     .team-description {
-        font-size: 1.2em;
-        text-align: center;
-        opacity: 0.9;
-        max-width: 800px;
-        margin: 0 auto;
+        font-size: 1.3em;
+        color: rgba(255, 255, 255, 0.8);
+        line-height: 1.8;
+        max-width: 900px;
+        margin: 0 auto 30px;
+    }
+    
+    .contact-info {
+        margin-top: 40px;
+        display: flex;
+        justify-content: center;
+        gap: 30px;
+        flex-wrap: wrap;
+    }
+    
+    .contact-badge {
+        background: rgba(102, 126, 234, 0.2);
+        border: 1px solid rgba(102, 126, 234, 0.4);
+        border-radius: 50px;
+        padding: 15px 35px;
+        color: white;
+        font-size: 1.15em;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+    
+    .contact-badge:hover {
+        background: rgba(102, 126, 234, 0.3);
+        transform: translateY(-3px);
     }
     
     /* Hide Streamlit branding */
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
     
-    /* Section divider */
-    .section-divider {
-        height: 2px;
-        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
-        margin: 60px 0;
+    /* Responsive design */
+    @media (max-width: 768px) {
+        .hero-title { font-size: 3em; }
+        .section-title { font-size: 2.5em; }
+        .feature-grid { grid-template-columns: 1fr; }
+        .stats-grid { grid-template-columns: 1fr; }
     }
 </style>
 """, unsafe_allow_html=True)
 
 # Hero Section
 st.markdown("""
-<div class="hero-section">
-    <h1 class="hero-title">🚀 Stock Data Analysis Platform</h1>
-    <p class="hero-subtitle">Professional-Grade Financial Intelligence for Smart Investors</p>
+<div class="hero-container">
+    <h1 class="hero-title">
+        📈 Stock Intelligence Platform
+    </h1>
+    <p class="hero-subtitle">
+        Enterprise-Grade Financial Analysis & AI-Powered Market Insights
+    </p>
+    <p style="text-align: center; color: rgba(255, 255, 255, 0.6); font-size: 1.15em; max-width: 800px; margin: 0 auto;">
+        Democratizing institutional-level market intelligence for modern investors through cutting-edge technology and real-time data analytics
+    </p>
 </div>
 """, unsafe_allow_html=True)
 
-# Stats Section
+# Premium Stats Section
 st.markdown("""
-<div class="stats-container">
+<div class="stats-grid">
     <div class="stat-card">
-        <div class="stat-number">4+</div>
-        <div class="stat-label">核心功能模块</div>
+        <div class="stat-label">Core Modules</div>
+        <span class="stat-number">6</span>
+        <div class="stat-description">Fully Integrated Analysis Tools</div>
     </div>
     <div class="stat-card">
-        <div class="stat-number">10+</div>
-        <div class="stat-label">技术指标</div>
+        <div class="stat-label">Technical Indicators</div>
+        <span class="stat-number">15+</span>
+        <div class="stat-description">Professional-Grade Metrics</div>
     </div>
     <div class="stat-card">
-        <div class="stat-number">∞</div>
-        <div class="stat-label">实时数据源</div>
+        <div class="stat-label">Data Sources</div>
+        <span class="stat-number">∞</span>
+        <div class="stat-description">Real-Time Market Data</div>
     </div>
     <div class="stat-card">
-        <div class="stat-number">AI</div>
-        <div class="stat-label">智能分析</div>
+        <div class="stat-label">AI Engine</div>
+        <span class="stat-number">Alpha</span>
+        <div class="stat-description">Advanced Sentiment Analysis</div>
     </div>
 </div>
 """, unsafe_allow_html=True)
 
-st.markdown('<div class="section-divider"></div>', unsafe_allow_html=True)
+# Features Section
+st.markdown('<div class="features-section">', unsafe_allow_html=True)
+st.markdown('<h2 class="section-title">🚀 Enterprise Features</h2>', unsafe_allow_html=True)
 
-# Core Features Section
-st.markdown("<h2 style='text-align: center; color: white; font-size: 2.5em; margin-bottom: 40px;'>💎 核心功能</h2>", unsafe_allow_html=True)
-
-col1, col2 = st.columns(2)
-
-with col1:
-    st.markdown("""
+st.markdown("""
+<div class="feature-grid">
     <div class="feature-card">
         <div class="feature-icon">📊</div>
-        <div class="feature-title">实时数据分析</div>
-        <div class="feature-description">
-            接入Yahoo Finance实时数据，支持全球股市分析。K线图、成交量、技术指标一应俱全。
-        </div>
+        <h3 class="feature-title">Real-Time Market Intelligence</h3>
+        <p class="feature-description">
+            Access comprehensive global market data with institutional-grade accuracy and reliability
+        </p>
+        <ul class="feature-list">
+            <li>Live price feeds & volume analytics</li>
+            <li>Historical data spanning 10+ years</li>
+            <li>Multi-asset class coverage</li>
+            <li>Advanced charting capabilities</li>
+        </ul>
     </div>
-    """, unsafe_allow_html=True)
     
-    st.markdown("""
     <div class="feature-card">
         <div class="feature-icon">🎯</div>
-        <div class="feature-title">策略回测系统</div>
-        <div class="feature-description">
-            SMA金叉死叉策略回测，自定义参数，实时计算收益率、夏普比率、最大回撤。
-        </div>
+        <h3 class="feature-title">Quantitative Strategy Engine</h3>
+        <p class="feature-description">
+            Professional-grade backtesting framework with customizable parameters and risk metrics
+        </p>
+        <ul class="feature-list">
+            <li>SMA Golden Cross/Death Cross</li>
+            <li>Performance attribution analysis</li>
+            <li>Risk-adjusted return metrics</li>
+            <li>Transaction cost modeling</li>
+        </ul>
     </div>
-    """, unsafe_allow_html=True)
-
-with col2:
-    st.markdown("""
+    
     <div class="feature-card">
         <div class="feature-icon">🤖</div>
-        <div class="feature-title">AI新闻情绪分析</div>
-        <div class="feature-description">
-            Alpha Vantage AI驱动，实时分析市场新闻情绪，精准把握市场动态。
-        </div>
+        <h3 class="feature-title">AI-Powered Sentiment Analysis</h3>
+        <p class="feature-description">
+            Machine learning algorithms analyze market sentiment from thousands of news sources
+        </p>
+        <ul class="feature-list">
+            <li>Real-time news aggregation</li>
+            <li>NLP sentiment scoring</li>
+            <li>Event impact assessment</li>
+            <li>Predictive trend analysis</li>
+        </ul>
     </div>
-    """, unsafe_allow_html=True)
     
-    st.markdown("""
     <div class="feature-card">
         <div class="feature-icon">📈</div>
-        <div class="feature-title">自定义指标面板</div>
-        <div class="feature-description">
-            创建专属技术指标组合，一键保存配置，支持导出PNG/CSV/PPT报告。
-        </div>
+        <h3 class="feature-title">Advanced Technical Analysis</h3>
+        <p class="feature-description">
+            Comprehensive suite of technical indicators used by professional traders worldwide
+        </p>
+        <ul class="feature-list">
+            <li>Moving Averages (MA20/50/200)</li>
+            <li>Bollinger Bands & Volatility</li>
+            <li>MACD & Momentum Indicators</li>
+            <li>RSI & Overbought/Oversold</li>
+        </ul>
     </div>
-    """, unsafe_allow_html=True)
-
-st.markdown('<div class="section-divider"></div>', unsafe_allow_html=True)
-
-# Technology Stack Section
-st.markdown("<h2 style='text-align: center; color: white; font-size: 2.5em; margin-bottom: 40px;'>⚙️ 技术栈</h2>", unsafe_allow_html=True)
-
-st.markdown("""
-<div style='text-align: center; margin: 40px 0;'>
-    <span class="tech-badge">🐍 Python 3.11</span>
-    <span class="tech-badge">📊 Streamlit</span>
-    <span class="tech-badge">📈 Plotly</span>
-    <span class="tech-badge">🔢 Pandas</span>
-    <span class="tech-badge">💹 yFinance</span>
-    <span class="tech-badge">🤖 Alpha Vantage AI</span>
-    <span class="tech-badge">📑 Python-PPTX</span>
-    <span class="tech-badge">🐳 Docker</span>
+    
+    <div class="feature-card">
+        <div class="feature-icon">⚙️</div>
+        <h3 class="feature-title">Custom Analytics Dashboard</h3>
+        <p class="feature-description">
+            Build personalized indicator configurations tailored to your investment strategy
+        </p>
+        <ul class="feature-list">
+            <li>Drag-and-drop customization</li>
+            <li>Persistent configuration storage</li>
+            <li>One-click deployment</li>
+            <li>Export & sharing capabilities</li>
+        </ul>
+    </div>
+    
+    <div class="feature-card">
+        <div class="feature-icon">📑</div>
+        <h3 class="feature-title">Professional Reporting Suite</h3>
+        <p class="feature-description">
+            Generate investor-grade reports with automated insights and visualizations
+        </p>
+        <ul class="feature-list">
+            <li>PowerPoint presentations</li>
+            <li>CSV data exports</li>
+            <li>High-resolution chart images</li>
+            <li>Customizable templates</li>
+        </ul>
+    </div>
 </div>
 """, unsafe_allow_html=True)
 
-st.markdown('<div class="section-divider"></div>', unsafe_allow_html=True)
+st.markdown('</div>', unsafe_allow_html=True)
+
+# Technology Stack
+st.markdown('<div class="features-section">', unsafe_allow_html=True)
+st.markdown('<h2 class="section-title">⚡ Powered By Advanced Technology</h2>', unsafe_allow_html=True)
+
+st.markdown("""
+<div class="tech-stack">
+    <div class="tech-badge">🐍 Python 3.11</div>
+    <div class="tech-badge">📊 Streamlit</div>
+    <div class="tech-badge">📈 Plotly</div>
+    <div class="tech-badge">🔢 Pandas</div>
+    <div class="tech-badge">💹 yFinance</div>
+    <div class="tech-badge">🤖 Alpha Vantage AI</div>
+    <div class="tech-badge">📑 Python-PPTX</div>
+    <div class="tech-badge">🐳 Docker</div>
+    <div class="tech-badge">☁️ Cloud-Ready</div>
+</div>
+""", unsafe_allow_html=True)
+
+st.markdown('</div>', unsafe_allow_html=True)
 
 # Team Section
 st.markdown("""
-<div class="team-section">
-    <h2 class="team-title">👨‍💻 关于开发者</h2>
+<div class="team-container">
+    <h2 class="team-title">👨‍💻 Meet The Developer</h2>
     <p class="team-description">
-        由一位充满激情的大二金融科技专业学生独立开发。项目旨在将专业级金融分析工具民主化，
-        让每个投资者都能获得机构级别的数据洞察能力。开源、免费、持续更新。
+        Developed by a passionate sophomore FinTech student with a vision to democratize 
+        institutional-grade financial analysis tools. This open-source platform represents 
+        the future of accessible market intelligence, combining cutting-edge technology 
+        with user-centric design.
     </p>
-    <p class="team-description" style="margin-top: 20px;">
-        📧 联系方式: <strong>SimonQiu123@outlook.com</strong><br>
-        🔗 GitHub: <strong>@Suzuki666888</strong>
+    <p class="team-description">
+        <strong style="font-size: 1.3em; color: #667eea;">Simon Qiu (Suzuki666888)</strong><br>
+        <span style="color: rgba(255, 255, 255, 0.6);">FinTech Student | Independent Developer | Open Source Advocate</span>
     </p>
+    <div class="contact-info">
+        <div class="contact-badge">📧 SimonQiu123@outlook.com</div>
+        <div class="contact-badge">🔗 GitHub: @Suzuki666888</div>
+    </div>
 </div>
 """, unsafe_allow_html=True)
 
-st.markdown('<div class="section-divider"></div>', unsafe_allow_html=True)
-
-# Call-to-Action Section
+# CTA Section
+st.markdown('<div class="cta-container">', unsafe_allow_html=True)
 st.markdown("""
-<div style='text-align: center; margin: 60px 0;'>
-    <h2 style='color: white; font-size: 2.5em; margin-bottom: 30px;'>准备好开始分析了吗？</h2>
-    <p style='color: #e0e7ff; font-size: 1.3em; margin-bottom: 40px;'>
-        立即体验专业级股票分析平台，发掘投资机会
-    </p>
-</div>
+<h2 style="font-size: 3em; font-weight: 800; color: white; margin-bottom: 30px;">
+    Ready to Transform Your Investment Strategy?
+</h2>
+<p style="font-size: 1.3em; color: rgba(255, 255, 255, 0.7); margin-bottom: 50px; max-width: 800px; margin-left: auto; margin-right: auto;">
+    Join the future of intelligent investing with our enterprise-grade analytics platform
+</p>
 """, unsafe_allow_html=True)
 
-# Use Streamlit button that links to analysis page
 col1, col2, col3 = st.columns([1, 1, 1])
 with col2:
-    if st.button("🚀 开始分析", use_container_width=True, type="primary"):
+    if st.button("🚀 Launch Platform", use_container_width=True, type="primary", key="launch_btn"):
         st.switch_page("pages/02_📊_Analysis.py")
+    
+    if st.button("💼 View Investor Dashboard", use_container_width=True, key="investor_btn"):
+        st.switch_page("pages/03_💼_Investor_Dashboard.py")
+
+st.markdown('</div>', unsafe_allow_html=True)
 
 # Footer
 st.markdown("""
-<div style='text-align: center; margin-top: 80px; padding: 30px; opacity: 0.7; color: white;'>
-    <p style='font-size: 0.9em;'>
-        © 2025 Stock Data Analysis Platform | Open Source Project<br>
-        Built with ❤️ by Suzuki666888
+<div style="text-align: center; margin-top: 100px; padding: 40px; opacity: 0.5;">
+    <p style="color: rgba(255, 255, 255, 0.6); font-size: 1em;">
+        © 2025 Stock Intelligence Platform | Enterprise Edition<br>
+        Open Source • Secure • Scalable
     </p>
 </div>
 """, unsafe_allow_html=True)
