@@ -139,6 +139,7 @@ def main():
         
         show_technical = st.checkbox(
             "Show Technical Analysis",
+            key="checkbox_show_technical",
             help="Display technical indicators and overlays"
         )
         
@@ -1051,11 +1052,35 @@ def display_stock_analysis(stock_data):
     
     # Interactive chart
     chart_type = stock_data.get('chart_type', 'Standard')
-    show_technical = stock_data.get('show_technical', False)
-    indicators_config = stock_data.get('indicators', {})
+    
+    # Get current show_technical status from session state (real-time)
+    show_technical = st.session_state.get('checkbox_show_technical', stock_data.get('show_technical', False))
+    
+    # Build indicators_config from current session state (real-time)
+    indicators_config = {
+        'ma': st.session_state.get('checkbox_ma', False),
+        'bollinger': st.session_state.get('checkbox_bollinger', False),
+        'macd': st.session_state.get('checkbox_macd', False),
+        'rsi': st.session_state.get('checkbox_rsi', False),
+        'adx': st.session_state.get('checkbox_adx', False),
+        'sar': st.session_state.get('checkbox_sar', False),
+        'kdj': st.session_state.get('checkbox_kdj', False),
+        'roc': st.session_state.get('checkbox_roc', False),
+        'cci': st.session_state.get('checkbox_cci', False),
+        'mtm': st.session_state.get('checkbox_mtm', False),
+        'obv': st.session_state.get('checkbox_obv', False),
+        'mfi': st.session_state.get('checkbox_mfi', False),
+        'vpt': st.session_state.get('checkbox_vpt', False),
+        'vr': st.session_state.get('checkbox_vr', False),
+        'atr': st.session_state.get('checkbox_atr', False),
+        'ichimoku': st.session_state.get('checkbox_ichimoku', False),
+        'williams': st.session_state.get('checkbox_williams', False),
+        'fibonacci': st.session_state.get('checkbox_fibonacci', False)
+    }
     
     if not historical.empty:
-        if chart_type == "Technical Analysis" and show_technical:
+        # Use dynamic technical chart if technical analysis is enabled
+        if show_technical:
             st.subheader(f"📈 Technical Analysis - {period}")
             
             # Calculate technical indicators

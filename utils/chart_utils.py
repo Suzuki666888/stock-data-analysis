@@ -311,8 +311,18 @@ def calculate_dmi_adx(data, n=14):
     
     # Wilder's smoothing (similar to EMA with alpha = 1/n)
     def wilder_smooth(series, n):
-        result = series.copy()
-        for i in range(1, len(series)):
+        result = pd.Series(index=series.index, dtype='float64')
+        
+        # Handle short series: return NaN series if not enough data
+        if len(series) < n:
+            return result
+        
+        # Initialize with first n values average
+        first_val = series.iloc[:n].mean()
+        result.iloc[n-1] = first_val
+        
+        # Apply Wilder's smoothing from position n onwards
+        for i in range(n, len(series)):
             if pd.notna(result.iloc[i-1]) and pd.notna(series.iloc[i]):
                 result.iloc[i] = (result.iloc[i-1] * (n - 1) + series.iloc[i]) / n
         return result
