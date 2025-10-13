@@ -55,8 +55,23 @@ Project Status: **Ready for GitHub publication** 🚀
 
 ### Data Processing
 - **Data Validation**: Input validation for stock symbols and period selections
-- **Technical Analysis**: Built-in calculation of moving averages and other technical indicators
+- **Technical Analysis**: Comprehensive suite of 20+ technical indicators across 5 categories:
+  - **Trend Indicators**: MA, EMA, MACD, DMI/ADX, Parabolic SAR, Ichimoku Cloud
+  - **Momentum Indicators**: RSI, KDJ, ROC, CCI, MTM, Williams %R
+  - **Volume Indicators**: OBV, MFI, VPT, VR
+  - **Volatility Indicators**: Bollinger Bands, ATR
+  - **Special Indicators**: Fibonacci Retracement
 - **Data Transformation**: Pandas-based data manipulation for chart-ready formats
+
+### Recent Updates (October 2025)
+
+**Technical Indicators Expansion:**
+- ✅ Added 15 new professional-grade technical indicators
+- ✅ Implemented Wilder's smoothing method for DMI/ADX
+- ✅ Proper Parabolic SAR with trend initialization and SAR clamping
+- ✅ Enhanced UI with categorized indicator selection (Trend/Momentum/Volume/Volatility)
+- ✅ Dynamic chart panels supporting 15+ simultaneous indicators
+- ✅ Quick preset buttons for common analysis scenarios
 
 ## External Dependencies
 
