@@ -231,7 +231,350 @@ def calculate_technical_indicators(data):
     indicators['BB_Lower'] = sma_20 - (std_20 * 2)
     indicators['BB_Middle'] = sma_20
     
+    # DMI / ADX (动向指标)
+    dmi_adx = calculate_dmi_adx(data)
+    indicators.update(dmi_adx)
+    
+    # Parabolic SAR (抛物线指标)
+    indicators['SAR'] = calculate_parabolic_sar(data)
+    
+    # KDJ (随机指标)
+    kdj = calculate_kdj(data)
+    indicators.update(kdj)
+    
+    # ROC (变动率指标)
+    indicators['ROC'] = calculate_roc(data)
+    
+    # CCI (顺势指标)
+    indicators['CCI'] = calculate_cci(data)
+    
+    # MTM (动量指标)
+    mtm = calculate_mtm(data)
+    indicators.update(mtm)
+    
+    # OBV (能量潮)
+    indicators['OBV'] = calculate_obv(data)
+    
+    # MFI (资金流量指数)
+    indicators['MFI'] = calculate_mfi(data)
+    
+    # VPT (量价趋势)
+    indicators['VPT'] = calculate_vpt(data)
+    
+    # VR (成交量比率)
+    indicators['VR'] = calculate_vr(data)
+    
+    # ATR (平均真实波幅)
+    indicators['ATR'] = calculate_atr(data)
+    
+    # Ichimoku Cloud (一目均衡表)
+    ichimoku = calculate_ichimoku(data)
+    indicators.update(ichimoku)
+    
+    # Williams %R (威廉指标)
+    indicators['Williams_R'] = calculate_williams_r(data)
+    
+    # Fibonacci Retracement (斐波那契回调)
+    fib = calculate_fibonacci(data)
+    indicators.update(fib)
+    
     return indicators
+
+
+def calculate_dmi_adx(data, n=14):
+    """Calculate DMI and ADX indicators using Wilder's method"""
+    high = data['High']
+    low = data['Low']
+    close = data['Close']
+    
+    # Calculate directional movements with mutual exclusivity
+    up_move = high.diff()
+    down_move = -low.diff()
+    
+    # Apply Wilder's directional movement rules
+    plus_dm = pd.Series(0.0, index=data.index)
+    minus_dm = pd.Series(0.0, index=data.index)
+    
+    # +DM is valid only when up_move > down_move AND up_move > 0
+    # -DM is valid only when down_move > up_move AND down_move > 0
+    plus_dm = np.where((up_move > down_move) & (up_move > 0), up_move, 0)
+    minus_dm = np.where((down_move > up_move) & (down_move > 0), down_move, 0)
+    
+    plus_dm = pd.Series(plus_dm, index=data.index)
+    minus_dm = pd.Series(minus_dm, index=data.index)
+    
+    # Calculate True Range
+    tr1 = high - low
+    tr2 = abs(high - close.shift(1))
+    tr3 = abs(low - close.shift(1))
+    tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
+    
+    # Wilder's smoothing (similar to EMA with alpha = 1/n)
+    def wilder_smooth(series, n):
+        result = series.copy()
+        for i in range(1, len(series)):
+            if pd.notna(result.iloc[i-1]) and pd.notna(series.iloc[i]):
+                result.iloc[i] = (result.iloc[i-1] * (n - 1) + series.iloc[i]) / n
+        return result
+    
+    # Smooth TR, +DM, -DM using Wilder's method
+    smoothed_tr = wilder_smooth(tr, n)
+    smoothed_plus_dm = wilder_smooth(plus_dm, n)
+    smoothed_minus_dm = wilder_smooth(minus_dm, n)
+    
+    # Calculate +DI and -DI
+    plus_di = 100 * (smoothed_plus_dm / smoothed_tr)
+    minus_di = 100 * (smoothed_minus_dm / smoothed_tr)
+    
+    # Calculate DX and ADX
+    dx = 100 * abs(plus_di - minus_di) / (plus_di + minus_di)
+    adx = wilder_smooth(dx, n)
+    
+    return {
+        'Plus_DI': plus_di,
+        'Minus_DI': minus_di,
+        'ADX': adx
+    }
+
+
+def calculate_parabolic_sar(data, af_start=0.02, af_max=0.2, af_increment=0.02):
+    """Calculate Parabolic SAR with proper initialization and SAR clamping"""
+    high = data['High'].values
+    low = data['Low'].values
+    close = data['Close'].values
+    
+    n = len(data)
+    sar = np.zeros(n)
+    ep = np.zeros(n)
+    af = np.zeros(n)
+    trend = np.zeros(n)
+    
+    # Determine initial trend from first 5 bars
+    if n < 5:
+        return pd.Series(low if close[-1] > close[0] else high, index=data.index)
+    
+    # Initial trend: bullish if close is rising
+    initial_trend = 1 if close[4] > close[0] else -1
+    
+    if initial_trend == 1:  # Start in uptrend
+        sar[0] = low[0]
+        ep[0] = high[0]
+    else:  # Start in downtrend
+        sar[0] = high[0]
+        ep[0] = low[0]
+    
+    af[0] = af_start
+    trend[0] = initial_trend
+    
+    for i in range(1, n):
+        # Calculate new SAR
+        sar[i] = sar[i-1] + af[i-1] * (ep[i-1] - sar[i-1])
+        
+        if trend[i-1] == 1:  # Uptrend
+            # Clamp SAR to not exceed prior two lows
+            if i >= 1:
+                sar[i] = min(sar[i], low[i-1])
+            if i >= 2:
+                sar[i] = min(sar[i], low[i-2])
+            
+            # Check for trend reversal
+            if low[i] < sar[i]:
+                trend[i] = -1
+                sar[i] = ep[i-1]  # SAR becomes the prior EP
+                ep[i] = low[i]
+                af[i] = af_start
+            else:
+                trend[i] = 1
+                # Update EP and AF if new high
+                if high[i] > ep[i-1]:
+                    ep[i] = high[i]
+                    af[i] = min(af[i-1] + af_increment, af_max)
+                else:
+                    ep[i] = ep[i-1]
+                    af[i] = af[i-1]
+        else:  # Downtrend
+            # Clamp SAR to not go below prior two highs
+            if i >= 1:
+                sar[i] = max(sar[i], high[i-1])
+            if i >= 2:
+                sar[i] = max(sar[i], high[i-2])
+            
+            # Check for trend reversal
+            if high[i] > sar[i]:
+                trend[i] = 1
+                sar[i] = ep[i-1]  # SAR becomes the prior EP
+                ep[i] = high[i]
+                af[i] = af_start
+            else:
+                trend[i] = -1
+                # Update EP and AF if new low
+                if low[i] < ep[i-1]:
+                    ep[i] = low[i]
+                    af[i] = min(af[i-1] + af_increment, af_max)
+                else:
+                    ep[i] = ep[i-1]
+                    af[i] = af[i-1]
+    
+    return pd.Series(sar, index=data.index)
+
+
+def calculate_kdj(data, n=9):
+    """Calculate KDJ indicator"""
+    low_n = data['Low'].rolling(window=n).min()
+    high_n = data['High'].rolling(window=n).max()
+    
+    rsv = 100 * (data['Close'] - low_n) / (high_n - low_n)
+    
+    k = rsv.ewm(com=2, adjust=False).mean()
+    d = k.ewm(com=2, adjust=False).mean()
+    j = 3 * k - 2 * d
+    
+    return {'K': k, 'D': d, 'J': j}
+
+
+def calculate_roc(data, n=12):
+    """Calculate Rate of Change"""
+    roc = 100 * (data['Close'] - data['Close'].shift(n)) / data['Close'].shift(n)
+    return roc
+
+
+def calculate_cci(data, n=20):
+    """Calculate Commodity Channel Index"""
+    tp = (data['High'] + data['Low'] + data['Close']) / 3
+    ma_tp = tp.rolling(window=n).mean()
+    md = tp.rolling(window=n).apply(lambda x: np.abs(x - x.mean()).mean())
+    
+    cci = (tp - ma_tp) / (0.015 * md)
+    return cci
+
+
+def calculate_mtm(data, n=12):
+    """Calculate Momentum indicator"""
+    mtm = data['Close'] - data['Close'].shift(n)
+    mtmma = mtm.rolling(window=n).mean()
+    
+    return {'MTM': mtm, 'MTMMA': mtmma}
+
+
+def calculate_obv(data):
+    """Calculate On Balance Volume"""
+    obv = np.where(data['Close'] > data['Close'].shift(1), data['Volume'],
+           np.where(data['Close'] < data['Close'].shift(1), -data['Volume'], 0))
+    obv = pd.Series(obv, index=data.index).cumsum()
+    return obv
+
+
+def calculate_mfi(data, n=14):
+    """Calculate Money Flow Index"""
+    tp = (data['High'] + data['Low'] + data['Close']) / 3
+    mf = tp * data['Volume']
+    
+    positive_mf = np.where(tp > tp.shift(1), mf, 0)
+    negative_mf = np.where(tp < tp.shift(1), mf, 0)
+    
+    positive_mf_sum = pd.Series(positive_mf, index=data.index).rolling(window=n).sum()
+    negative_mf_sum = pd.Series(negative_mf, index=data.index).rolling(window=n).sum()
+    
+    mfi = 100 - (100 / (1 + positive_mf_sum / negative_mf_sum))
+    return mfi
+
+
+def calculate_vpt(data):
+    """Calculate Volume Price Trend"""
+    vpt = (data['Volume'] * (data['Close'] - data['Close'].shift(1)) / data['Close'].shift(1)).cumsum()
+    return vpt
+
+
+def calculate_vr(data, n=26):
+    """Calculate Volume Ratio"""
+    up_volume = np.where(data['Close'] > data['Close'].shift(1), data['Volume'], 0)
+    down_volume = np.where(data['Close'] < data['Close'].shift(1), data['Volume'], 0)
+    
+    avs = pd.Series(up_volume, index=data.index).rolling(window=n).sum()
+    avd = pd.Series(down_volume, index=data.index).rolling(window=n).sum()
+    
+    vr = 100 * avs / avd
+    return vr
+
+
+def calculate_atr(data, n=14):
+    """Calculate Average True Range"""
+    high = data['High']
+    low = data['Low']
+    close = data['Close']
+    
+    tr1 = high - low
+    tr2 = abs(high - close.shift(1))
+    tr3 = abs(low - close.shift(1))
+    
+    tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
+    atr = tr.ewm(span=n, adjust=False).mean()
+    
+    return atr
+
+
+def calculate_ichimoku(data):
+    """Calculate Ichimoku Cloud"""
+    # Tenkan-sen (转换线): 9期
+    high_9 = data['High'].rolling(window=9).max()
+    low_9 = data['Low'].rolling(window=9).min()
+    tenkan = (high_9 + low_9) / 2
+    
+    # Kijun-sen (基准线): 26期
+    high_26 = data['High'].rolling(window=26).max()
+    low_26 = data['Low'].rolling(window=26).min()
+    kijun = (high_26 + low_26) / 2
+    
+    # Senkou Span A (先行带A): 向前移26期
+    senkou_a = ((tenkan + kijun) / 2).shift(26)
+    
+    # Senkou Span B (先行带B): 向前移26期
+    high_52 = data['High'].rolling(window=52).max()
+    low_52 = data['Low'].rolling(window=52).min()
+    senkou_b = ((high_52 + low_52) / 2).shift(26)
+    
+    # Chikou Span (滞后线): 向后移26期
+    chikou = data['Close'].shift(-26)
+    
+    return {
+        'Ichimoku_Tenkan': tenkan,
+        'Ichimoku_Kijun': kijun,
+        'Ichimoku_SenkouA': senkou_a,
+        'Ichimoku_SenkouB': senkou_b,
+        'Ichimoku_Chikou': chikou
+    }
+
+
+def calculate_williams_r(data, n=14):
+    """Calculate Williams %R"""
+    high_n = data['High'].rolling(window=n).max()
+    low_n = data['Low'].rolling(window=n).min()
+    
+    williams_r = -100 * (high_n - data['Close']) / (high_n - low_n)
+    return williams_r
+
+
+def calculate_fibonacci(data):
+    """Calculate Fibonacci Retracement Levels"""
+    high = data['High'].max()
+    low = data['Low'].min()
+    diff = high - low
+    
+    levels = {
+        'Fib_0': high,
+        'Fib_236': high - diff * 0.236,
+        'Fib_382': high - diff * 0.382,
+        'Fib_500': high - diff * 0.5,
+        'Fib_618': high - diff * 0.618,
+        'Fib_786': high - diff * 0.786,
+        'Fib_1': low
+    }
+    
+    # Convert to Series with constant values
+    for key, value in levels.items():
+        levels[key] = pd.Series([value] * len(data), index=data.index)
+    
+    return levels
 
 def create_technical_chart(data, symbol, indicators):
     """Create a chart with technical indicators"""

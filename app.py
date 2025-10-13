@@ -139,7 +139,7 @@ def main():
         
         show_technical = st.checkbox(
             "Show Technical Analysis",
-            help="Display MACD, RSI, and Bollinger Bands"
+            help="Display technical indicators and overlays"
         )
         
         if show_technical:
@@ -149,65 +149,176 @@ def main():
             preset_col1, preset_col2, preset_col3, preset_col4 = st.columns(4)
             
             with preset_col1:
-                if st.button("📈 Trend", help="Moving averages + Bollinger Bands", use_container_width=True):
+                if st.button("📈 Trend", help="Moving averages + Bollinger Bands + ADX", use_container_width=True):
                     st.session_state.checkbox_ma = True
                     st.session_state.checkbox_bollinger = True
+                    st.session_state.checkbox_adx = True
+                    st.session_state.checkbox_sar = True
                     st.session_state.checkbox_macd = False
                     st.session_state.checkbox_rsi = False
                     st.rerun()
             
             with preset_col2:
-                if st.button("⚡ Momentum", help="RSI + MACD oscillators", use_container_width=True):
+                if st.button("⚡ Momentum", help="RSI + MACD + KDJ + ROC", use_container_width=True):
                     st.session_state.checkbox_ma = False
                     st.session_state.checkbox_bollinger = False
                     st.session_state.checkbox_macd = True
                     st.session_state.checkbox_rsi = True
+                    st.session_state.checkbox_kdj = True
+                    st.session_state.checkbox_roc = True
                     st.rerun()
             
             with preset_col3:
-                if st.button("📊 Volatility", help="Bollinger Bands + RSI", use_container_width=True):
-                    st.session_state.checkbox_ma = False
-                    st.session_state.checkbox_bollinger = True
-                    st.session_state.checkbox_macd = False
-                    st.session_state.checkbox_rsi = True
+                if st.button("📊 Volume", help="OBV + MFI + VPT + VR", use_container_width=True):
+                    st.session_state.checkbox_obv = True
+                    st.session_state.checkbox_mfi = True
+                    st.session_state.checkbox_vpt = True
+                    st.session_state.checkbox_vr = True
                     st.rerun()
             
             with preset_col4:
-                if st.button("🔄 All Indicators", help="Complete technical analysis", use_container_width=True):
-                    st.session_state.checkbox_ma = True
-                    st.session_state.checkbox_bollinger = True
-                    st.session_state.checkbox_macd = True
-                    st.session_state.checkbox_rsi = True
+                if st.button("🌊 Advanced", help="Ichimoku + Fibonacci + Williams %R", use_container_width=True):
+                    st.session_state.checkbox_ichimoku = True
+                    st.session_state.checkbox_fibonacci = True
+                    st.session_state.checkbox_williams = True
                     st.rerun()
             
-            st.markdown("**Custom Selection:**")
+            st.markdown("---")
+            st.markdown("**Indicator Categories:**")
             
-            col1, col2 = st.columns(2)
-            with col1:
-                show_ma = st.checkbox(
-                    "Moving Averages (20, 50)", 
-                    value=st.session_state.get('checkbox_ma', True),
-                    key="checkbox_ma"
-                )
-                show_bollinger = st.checkbox(
-                    "Bollinger Bands", 
-                    value=st.session_state.get('checkbox_bollinger', True),
-                    key="checkbox_bollinger"
-                )
+            # Trend Indicators
+            with st.expander("📈 趋势类指标 (Trend Indicators)", expanded=True):
+                col1, col2 = st.columns(2)
+                with col1:
+                    show_ma = st.checkbox(
+                        "MA (移动平均)", 
+                        value=st.session_state.get('checkbox_ma', False),
+                        key="checkbox_ma",
+                        help="Simple Moving Average"
+                    )
+                    show_bollinger = st.checkbox(
+                        "BOLL (布林带)", 
+                        value=st.session_state.get('checkbox_bollinger', False),
+                        key="checkbox_bollinger",
+                        help="Bollinger Bands"
+                    )
+                    show_adx = st.checkbox(
+                        "DMI/ADX (动向指标)", 
+                        value=st.session_state.get('checkbox_adx', False),
+                        key="checkbox_adx",
+                        help="Directional Movement Index"
+                    )
+                with col2:
+                    show_sar = st.checkbox(
+                        "SAR (抛物线)", 
+                        value=st.session_state.get('checkbox_sar', False),
+                        key="checkbox_sar",
+                        help="Parabolic SAR"
+                    )
+                    show_ichimoku = st.checkbox(
+                        "Ichimoku (一目均衡表)", 
+                        value=st.session_state.get('checkbox_ichimoku', False),
+                        key="checkbox_ichimoku",
+                        help="Ichimoku Cloud"
+                    )
             
-            with col2:
-                show_macd = st.checkbox(
-                    "MACD", 
-                    value=st.session_state.get('checkbox_macd', True),
-                    key="checkbox_macd"
-                )
-                show_rsi = st.checkbox(
-                    "RSI", 
-                    value=st.session_state.get('checkbox_rsi', True),
-                    key="checkbox_rsi"
-                )
+            # Momentum Indicators
+            with st.expander("⚡ 动量类指标 (Momentum Indicators)"):
+                col1, col2 = st.columns(2)
+                with col1:
+                    show_macd = st.checkbox(
+                        "MACD", 
+                        value=st.session_state.get('checkbox_macd', False),
+                        key="checkbox_macd"
+                    )
+                    show_rsi = st.checkbox(
+                        "RSI", 
+                        value=st.session_state.get('checkbox_rsi', False),
+                        key="checkbox_rsi"
+                    )
+                    show_kdj = st.checkbox(
+                        "KDJ (随机指标)", 
+                        value=st.session_state.get('checkbox_kdj', False),
+                        key="checkbox_kdj",
+                        help="Stochastic Oscillator"
+                    )
+                    show_cci = st.checkbox(
+                        "CCI (顺势指标)", 
+                        value=st.session_state.get('checkbox_cci', False),
+                        key="checkbox_cci",
+                        help="Commodity Channel Index"
+                    )
+                with col2:
+                    show_roc = st.checkbox(
+                        "ROC (变动率)", 
+                        value=st.session_state.get('checkbox_roc', False),
+                        key="checkbox_roc",
+                        help="Rate of Change"
+                    )
+                    show_mtm = st.checkbox(
+                        "MTM (动量)", 
+                        value=st.session_state.get('checkbox_mtm', False),
+                        key="checkbox_mtm",
+                        help="Momentum"
+                    )
+                    show_williams = st.checkbox(
+                        "Williams %R (威廉指标)", 
+                        value=st.session_state.get('checkbox_williams', False),
+                        key="checkbox_williams"
+                    )
+            
+            # Volume Indicators
+            with st.expander("📊 成交量类指标 (Volume Indicators)"):
+                col1, col2 = st.columns(2)
+                with col1:
+                    show_obv = st.checkbox(
+                        "OBV (能量潮)", 
+                        value=st.session_state.get('checkbox_obv', False),
+                        key="checkbox_obv",
+                        help="On Balance Volume"
+                    )
+                    show_mfi = st.checkbox(
+                        "MFI (资金流量)", 
+                        value=st.session_state.get('checkbox_mfi', False),
+                        key="checkbox_mfi",
+                        help="Money Flow Index"
+                    )
+                with col2:
+                    show_vpt = st.checkbox(
+                        "VPT (量价趋势)", 
+                        value=st.session_state.get('checkbox_vpt', False),
+                        key="checkbox_vpt",
+                        help="Volume Price Trend"
+                    )
+                    show_vr = st.checkbox(
+                        "VR (成交量比率)", 
+                        value=st.session_state.get('checkbox_vr', False),
+                        key="checkbox_vr",
+                        help="Volume Ratio"
+                    )
+            
+            # Volatility & Special Indicators
+            with st.expander("🌊 波动率 & 特殊指标 (Volatility & Special)"):
+                col1, col2 = st.columns(2)
+                with col1:
+                    show_atr = st.checkbox(
+                        "ATR (真实波幅)", 
+                        value=st.session_state.get('checkbox_atr', False),
+                        key="checkbox_atr",
+                        help="Average True Range"
+                    )
+                with col2:
+                    show_fibonacci = st.checkbox(
+                        "Fibonacci (斐波那契回调)", 
+                        value=st.session_state.get('checkbox_fibonacci', False),
+                        key="checkbox_fibonacci",
+                        help="Fibonacci Retracement Levels"
+                    )
         else:
             show_ma = show_bollinger = show_macd = show_rsi = False
+            show_adx = show_sar = show_kdj = show_roc = show_cci = show_mtm = False
+            show_obv = show_mfi = show_vpt = show_vr = False
+            show_atr = show_ichimoku = show_williams = show_fibonacci = False
         
         st.markdown("---")
         
@@ -373,7 +484,21 @@ def main():
                         'ma': show_ma,
                         'bollinger': show_bollinger,
                         'macd': show_macd,
-                        'rsi': show_rsi
+                        'rsi': show_rsi,
+                        'adx': show_adx,
+                        'sar': show_sar,
+                        'kdj': show_kdj,
+                        'roc': show_roc,
+                        'cci': show_cci,
+                        'mtm': show_mtm,
+                        'obv': show_obv,
+                        'mfi': show_mfi,
+                        'vpt': show_vpt,
+                        'vr': show_vr,
+                        'atr': show_atr,
+                        'ichimoku': show_ichimoku,
+                        'williams': show_williams,
+                        'fibonacci': show_fibonacci
                     }
                 }
                 

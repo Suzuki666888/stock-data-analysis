@@ -1,0 +1,162 @@
+# **一、趋势类指标（Trend Indicators）**
+
+**1️⃣ 移动平均线（MA）**
+
+公式：
+
+MA_n = \frac{P_1 + P_2 + … + P_n}{n}
+
+- P_t：收盘价
+- n：周期长度（如5、10、20、60日）
+
+**2️⃣ 指数移动平均（EMA）**
+
+公式：
+
+EMA_t = (P_t \times k) + EMA_{t-1} \times (1 - k)
+
+其中
+
+k = \frac{2}{n + 1}
+
+- P_t：当前收盘价
+- n：周期长度
+
+**3️⃣ MACD（指数平滑异同移动平均线）**
+
+步骤：
+
+\begin{cases} EMA_{12} = 12日EMA \\ EMA_{26} = 26日EMA \\ DIF = EMA_{12} - EMA_{26} \\ DEA = EMA(DIF, 9) \\ MACD = 2 \times (DIF - DEA) \end{cases}
+
+**4️⃣ DMI（动向指标）与 ADX**
+
++DM_t = \max(High_t - High_{t-1}, 0)
+
+- DM_t = \max(Low_{t-1} - Low_t, 0)
+
+TR_t = \max(High_t - Low_t, |High_t - Close_{t-1}|, |Low_t - Close_{t-1}|)
+
++DI = 100 \times \frac{EMA(+DM, n)}{EMA(TR, n)}, \quad -DI = 100 \times \frac{EMA(-DM, n)}{EMA(TR, n)}
+
+DX = 100 \times \frac{|+DI - (-DI)|}{|+DI + (-DI)|}
+
+ADX = EMA(DX, n)
+
+**5️⃣ 抛物线指标（Parabolic SAR）**
+
+SAR_{t+1} = SAR_t + AF \times (EP - SAR_t)
+
+其中：
+
+- EP：当前趋势中的极值点（最高价或最低价）
+- AF：加速因子（默认0.02，最高0.2）
+
+# **⚡ 二、动量类指标（Momentum Indicators）**
+
+**6️⃣ RSI（相对强弱指数）**
+
+RSI = 100 - \frac{100}{1 + RS}, \quad RS = \frac{平均上涨幅度}{平均下跌幅度}
+
+**7️⃣ 随机指标（KDJ）**
+
+RSV = \frac{C - L_n}{H_n - L_n} \times 100
+
+K = \frac{2}{3} K_{t-1} + \frac{1}{3} RSV
+
+D = \frac{2}{3} D_{t-1} + \frac{1}{3} K
+
+J = 3K - 2D
+
+**8️⃣ 变动率指标（ROC）**
+
+ROC = \frac{P_t - P_{t-n}}{P_{t-n}} \times 100\%
+
+**9️⃣ CCI（顺势指标）**
+
+CCI = \frac{TP - MA(TP, n)}{0.015 \times MD}
+
+TP = \frac{H + L + C}{3}, \quad MD = \frac{1}{n} \sum |TP_i - MA(TP, n)|
+
+**🔟 MTM（动量指标）**
+
+MTM = C_t - C_{t-n}
+
+MTMMA = MA(MTM, n)
+
+# **📊 三、成交量类指标（Volume Indicators）**
+
+**11️⃣ OBV（能量潮）**
+
+OBV_t = \begin{cases} OBV_{t-1} + V_t, & \text{if } C_t > C_{t-1} \\ OBV_{t-1} - V_t, & \text{if } C_t < C_{t-1} \\ OBV_{t-1}, & \text{if } C_t = C_{t-1} \end{cases}
+
+**12️⃣ MFI（资金流量指数）**
+
+TP = \frac{H + L + C}{3}
+
+MoneyFlow = TP \times V
+
+PositiveMF = \sum_{TP_t > TP_{t-1}} MoneyFlow_t, \quad NegativeMF = \sum_{TP_t < TP_{t-1}} MoneyFlow_t
+
+MFI = 100 - \frac{100}{1 + \frac{PositiveMF}{NegativeMF}}
+
+**13️⃣ VPT（量价趋势）**
+
+VPT_t = VPT_{t-1} + V_t \times \frac{C_t - C_{t-1}}{C_{t-1}}
+
+**14️⃣ VR（成交量比率）**
+
+VR = \frac{AVS}{AVD} \times 100
+
+其中：
+
+- AVS：上涨日成交量总和
+- AVD：下跌日成交量总和
+
+# **🌊 四、波动率类指标（Volatility Indicators）**
+
+**15️⃣ 布林带（BOLL）**
+
+MB = MA(C, n)
+
+UP = MB + k \times \sigma_n, \quad DN = MB - k \times \sigma_n
+
+其中 k = 2 通常取 2 倍标准差
+
+**16️⃣ ATR（平均真实波幅）**
+
+TR = \max(High - Low, |High - Close_{t-1}|, |Low - Close_{t-1}|)
+
+ATR = EMA(TR, n)
+
+# **🧮 五、复合与特殊指标**
+
+**17️⃣ Ichimoku Cloud（一目均衡表）**
+
+Tenkan = \frac{\max(H_9) + \min(L_9)}{2}
+
+Kijun = \frac{\max(H_{26}) + \min(L_{26})}{2}
+
+SenkouA = \frac{Tenkan + Kijun}{2} \text{（向前移26期）}
+
+SenkouB = \frac{\max(H_{52}) + \min(L_{52})}{2} \text{（向前移26期）}
+
+Chikou = C_t \text{（向后移26期）}
+
+**18️⃣ 威廉指标（Williams %R）**
+
+\%R = \frac{H_n - C_t}{H_n - L_n} \times (-100)
+
+**19️⃣ 斐波那契回调（Fibonacci Retracement）**
+
+根据重要波段：
+
+回调位 = 高点 - (高点 - 低点) \times 比例
+
+常用比例：0.236, 0.382, 0.5, 0.618, 0.786
+
+**20️⃣ Elliott Wave（艾略特波浪）**
+
+理论模型（非固定公式）：
+
+- 5浪上升 + 3浪调整模式
+- 可配合斐波那契比例（0.618, 1.618）估算目标价

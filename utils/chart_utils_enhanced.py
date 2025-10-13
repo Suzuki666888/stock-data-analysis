@@ -19,6 +19,7 @@ def create_dynamic_technical_chart(data, symbol, indicators, indicators_config, 
         panels.append('volume')
         panel_titles.append('Volume')
     
+    # Add oscillator/indicator panels
     if indicators_config.get('macd', False):
         panels.append('macd')
         panel_titles.append('MACD')
@@ -27,17 +28,71 @@ def create_dynamic_technical_chart(data, symbol, indicators, indicators_config, 
         panels.append('rsi')
         panel_titles.append('RSI')
     
+    if indicators_config.get('kdj', False):
+        panels.append('kdj')
+        panel_titles.append('KDJ')
+    
+    if indicators_config.get('adx', False):
+        panels.append('adx')
+        panel_titles.append('DMI/ADX')
+    
+    if indicators_config.get('roc', False):
+        panels.append('roc')
+        panel_titles.append('ROC')
+    
+    if indicators_config.get('cci', False):
+        panels.append('cci')
+        panel_titles.append('CCI')
+    
+    if indicators_config.get('mtm', False):
+        panels.append('mtm')
+        panel_titles.append('MTM')
+    
+    if indicators_config.get('williams', False):
+        panels.append('williams')
+        panel_titles.append('Williams %R')
+    
+    # Volume indicators
+    if indicators_config.get('obv', False):
+        panels.append('obv')
+        panel_titles.append('OBV')
+    
+    if indicators_config.get('mfi', False):
+        panels.append('mfi')
+        panel_titles.append('MFI')
+    
+    if indicators_config.get('vpt', False):
+        panels.append('vpt')
+        panel_titles.append('VPT')
+    
+    if indicators_config.get('vr', False):
+        panels.append('vr')
+        panel_titles.append('VR')
+    
+    if indicators_config.get('atr', False):
+        panels.append('atr')
+        panel_titles.append('ATR')
+    
     num_panels = len(panels)
     
-    # Create dynamic subplot layout
+    # Create dynamic subplot layout with adjusted row heights
     if num_panels == 1:
         row_heights = [1.0]
     elif num_panels == 2:
         row_heights = [0.7, 0.3]
     elif num_panels == 3:
         row_heights = [0.5, 0.3, 0.2]
-    else:  # 4 panels
-        row_heights = [0.5, 0.2, 0.15, 0.15]
+    elif num_panels == 4:
+        row_heights = [0.45, 0.25, 0.15, 0.15]
+    elif num_panels == 5:
+        row_heights = [0.4, 0.2, 0.15, 0.15, 0.1]
+    elif num_panels == 6:
+        row_heights = [0.35, 0.2, 0.15, 0.12, 0.1, 0.08]
+    else:
+        # For 7+ panels, distribute height more evenly
+        price_height = 0.35
+        other_height = (1 - price_height) / (num_panels - 1)
+        row_heights = [price_height] + [other_height] * (num_panels - 1)
     
     fig = make_subplots(
         rows=num_panels, cols=1,
@@ -128,6 +183,83 @@ def create_dynamic_technical_chart(data, symbol, indicators, indicators_config, 
                 row=current_row, col=1
             )
     
+    # Add Parabolic SAR if selected
+    if indicators_config.get('sar', False):
+        fig.add_trace(
+            go.Scatter(
+                x=data['Date'],
+                y=indicators['SAR'],
+                name='SAR',
+                mode='markers',
+                marker=dict(size=3, color='purple'),
+                opacity=0.8
+            ),
+            row=current_row, col=1
+        )
+    
+    # Add Ichimoku Cloud if selected
+    if indicators_config.get('ichimoku', False):
+        fig.add_trace(
+            go.Scatter(
+                x=data['Date'],
+                y=indicators['Ichimoku_Tenkan'],
+                name='Tenkan-sen',
+                line=dict(color='red', width=1),
+                opacity=0.7
+            ),
+            row=current_row, col=1
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=data['Date'],
+                y=indicators['Ichimoku_Kijun'],
+                name='Kijun-sen',
+                line=dict(color='blue', width=1),
+                opacity=0.7
+            ),
+            row=current_row, col=1
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=data['Date'],
+                y=indicators['Ichimoku_SenkouA'],
+                name='Senkou A',
+                line=dict(color='green', width=1),
+                fill=None,
+                opacity=0.3
+            ),
+            row=current_row, col=1
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=data['Date'],
+                y=indicators['Ichimoku_SenkouB'],
+                name='Senkou B',
+                line=dict(color='red', width=1),
+                fill='tonexty',
+                opacity=0.2
+            ),
+            row=current_row, col=1
+        )
+    
+    # Add Fibonacci Retracement if selected
+    if indicators_config.get('fibonacci', False):
+        fib_levels = ['Fib_0', 'Fib_236', 'Fib_382', 'Fib_500', 'Fib_618', 'Fib_786', 'Fib_1']
+        fib_colors = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'red']
+        fib_names = ['0%', '23.6%', '38.2%', '50%', '61.8%', '78.6%', '100%']
+        
+        for i, (level, color, name) in enumerate(zip(fib_levels, fib_colors, fib_names)):
+            fig.add_trace(
+                go.Scatter(
+                    x=data['Date'],
+                    y=indicators[level],
+                    name=f'Fib {name}',
+                    line=dict(color=color, width=1, dash='dash'),
+                    opacity=0.5
+                ),
+                row=current_row, col=1
+            )
+    
     current_row += 1
     
     # Add volume panel if requested
@@ -186,6 +318,80 @@ def create_dynamic_technical_chart(data, symbol, indicators, indicators_config, 
         # RSI reference lines
         fig.add_hline(y=70, line_dash="dash", line_color="red", opacity=0.5, row=current_row, col=1)
         fig.add_hline(y=30, line_dash="dash", line_color="green", opacity=0.5, row=current_row, col=1)
+        current_row += 1
+    
+    # Add KDJ panel if selected
+    if indicators_config.get('kdj', False):
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['K'], name='K', line=dict(color='blue', width=2)), row=current_row, col=1)
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['D'], name='D', line=dict(color='orange', width=2)), row=current_row, col=1)
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['J'], name='J', line=dict(color='purple', width=2)), row=current_row, col=1)
+        fig.add_hline(y=80, line_dash="dash", line_color="red", opacity=0.5, row=current_row, col=1)
+        fig.add_hline(y=20, line_dash="dash", line_color="green", opacity=0.5, row=current_row, col=1)
+        current_row += 1
+    
+    # Add ADX panel if selected
+    if indicators_config.get('adx', False):
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['Plus_DI'], name='+DI', line=dict(color='green', width=2)), row=current_row, col=1)
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['Minus_DI'], name='-DI', line=dict(color='red', width=2)), row=current_row, col=1)
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['ADX'], name='ADX', line=dict(color='purple', width=2)), row=current_row, col=1)
+        fig.add_hline(y=25, line_dash="dash", line_color="gray", opacity=0.5, row=current_row, col=1)
+        current_row += 1
+    
+    # Add ROC panel if selected
+    if indicators_config.get('roc', False):
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['ROC'], name='ROC', line=dict(color='blue', width=2)), row=current_row, col=1)
+        fig.add_hline(y=0, line_dash="dash", line_color="black", opacity=0.5, row=current_row, col=1)
+        current_row += 1
+    
+    # Add CCI panel if selected
+    if indicators_config.get('cci', False):
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['CCI'], name='CCI', line=dict(color='purple', width=2)), row=current_row, col=1)
+        fig.add_hline(y=100, line_dash="dash", line_color="red", opacity=0.5, row=current_row, col=1)
+        fig.add_hline(y=-100, line_dash="dash", line_color="green", opacity=0.5, row=current_row, col=1)
+        current_row += 1
+    
+    # Add MTM panel if selected
+    if indicators_config.get('mtm', False):
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['MTM'], name='MTM', line=dict(color='blue', width=2)), row=current_row, col=1)
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['MTMMA'], name='MTM MA', line=dict(color='red', width=1)), row=current_row, col=1)
+        fig.add_hline(y=0, line_dash="dash", line_color="black", opacity=0.5, row=current_row, col=1)
+        current_row += 1
+    
+    # Add Williams %R panel if selected
+    if indicators_config.get('williams', False):
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['Williams_R'], name='Williams %R', line=dict(color='purple', width=2)), row=current_row, col=1)
+        fig.add_hline(y=-20, line_dash="dash", line_color="red", opacity=0.5, row=current_row, col=1)
+        fig.add_hline(y=-80, line_dash="dash", line_color="green", opacity=0.5, row=current_row, col=1)
+        current_row += 1
+    
+    # Add OBV panel if selected
+    if indicators_config.get('obv', False):
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['OBV'], name='OBV', line=dict(color='blue', width=2), fill='tozeroy'), row=current_row, col=1)
+        current_row += 1
+    
+    # Add MFI panel if selected
+    if indicators_config.get('mfi', False):
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['MFI'], name='MFI', line=dict(color='purple', width=2)), row=current_row, col=1)
+        fig.add_hline(y=80, line_dash="dash", line_color="red", opacity=0.5, row=current_row, col=1)
+        fig.add_hline(y=20, line_dash="dash", line_color="green", opacity=0.5, row=current_row, col=1)
+        current_row += 1
+    
+    # Add VPT panel if selected
+    if indicators_config.get('vpt', False):
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['VPT'], name='VPT', line=dict(color='blue', width=2), fill='tozeroy'), row=current_row, col=1)
+        current_row += 1
+    
+    # Add VR panel if selected
+    if indicators_config.get('vr', False):
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['VR'], name='VR', line=dict(color='orange', width=2)), row=current_row, col=1)
+        fig.add_hline(y=200, line_dash="dash", line_color="red", opacity=0.5, row=current_row, col=1)
+        fig.add_hline(y=80, line_dash="dash", line_color="green", opacity=0.5, row=current_row, col=1)
+        current_row += 1
+    
+    # Add ATR panel if selected
+    if indicators_config.get('atr', False):
+        fig.add_trace(go.Scatter(x=data['Date'], y=indicators['ATR'], name='ATR', line=dict(color='purple', width=2), fill='tozeroy'), row=current_row, col=1)
+        current_row += 1
     
     # Update layout
     fig.update_layout(
