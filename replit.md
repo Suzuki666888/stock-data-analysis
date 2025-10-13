@@ -67,11 +67,17 @@ Project Status: **Ready for GitHub publication** 🚀
 
 **Technical Indicators Expansion:**
 - ✅ Added 15 new professional-grade technical indicators
-- ✅ Implemented Wilder's smoothing method for DMI/ADX
-- ✅ Proper Parabolic SAR with trend initialization and SAR clamping
+- ✅ Implemented Wilder's smoothing method for DMI/ADX with mutual exclusivity rules
+- ✅ Proper Parabolic SAR with trend initialization and SAR clamping to prior highs/lows
 - ✅ Enhanced UI with categorized indicator selection (Trend/Momentum/Volume/Volatility)
 - ✅ Dynamic chart panels supporting 15+ simultaneous indicators
 - ✅ Quick preset buttons for common analysis scenarios
+
+**Critical Bug Fixes:**
+- ✅ Fixed indicators_config real-time update: users can now toggle indicators after fetching data
+- ✅ Fixed Wilder smoothing function: added length check to handle datasets shorter than smoothing window
+- ✅ Fixed show_technical logic: technical chart displays regardless of chart type when enabled
+- ✅ All indicators tested and verified working correctly with end-to-end tests
 
 ## External Dependencies
 
