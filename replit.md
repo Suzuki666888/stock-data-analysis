@@ -4,10 +4,11 @@
 
 **🎉 项目已准备开源发布！**
 
-This is a comprehensive, open-source Streamlit-based web application for professional stock market data analysis and visualization. The application provides advanced features including real-time stock data analysis, technical indicators, strategy backtesting, AI-powered news sentiment analysis, and professional report generation. 
+This is a comprehensive, open-source Streamlit-based web application for professional stock market data analysis and visualization. The application provides advanced features including real-time stock data analysis, technical indicators, strategy backtesting, **AI-powered strategy creation with DeepSeek**, AI-powered news sentiment analysis, and professional report generation. 
 
 **Key Achievements:**
-- ✅ Complete feature implementation (4 major modules)
+- ✅ Complete feature implementation (5 major modules)
+- ✅ **NEW: AI-powered strategy creation using DeepSeek API**
 - ✅ Professional-grade strategy backtesting with SMA golden cross/death cross
 - ✅ Custom indicator panel with persistent storage
 - ✅ PowerPoint export functionality with comprehensive reports
@@ -65,6 +66,15 @@ Project Status: **Ready for GitHub publication** 🚀
 
 ### Recent Updates (October 2025)
 
+**🆕 AI-Powered Strategy Backtesting (October 14, 2025):**
+- ✅ Integrated DeepSeek API for natural language to strategy code conversion
+- ✅ Secure execution sandbox with pandas/numpy support
+- ✅ Comprehensive backtesting with止损/止盈 support
+- ✅ Advanced visualizations: equity curve, trading signals, performance metrics
+- ✅ Quick example strategies: RSI, MACD, SMA, Bollinger Bands, Momentum
+- ✅ CSV/PNG export for strategy results
+- ⚠️ **Note**: Prototype implementation for educational use; see security notes in code
+
 **Technical Indicators Expansion:**
 - ✅ Added 15 new professional-grade technical indicators
 - ✅ Implemented Wilder's smoothing method for DMI/ADX with mutual exclusivity rules
@@ -77,7 +87,9 @@ Project Status: **Ready for GitHub publication** 🚀
 - ✅ Fixed indicators_config real-time update: users can now toggle indicators after fetching data
 - ✅ Fixed Wilder smoothing function: added length check to handle datasets shorter than smoothing window
 - ✅ Fixed show_technical logic: technical chart displays regardless of chart type when enabled
-- ✅ All indicators tested and verified working correctly with end-to-end tests
+- ✅ Fixed Quick Examples auto-population for AI strategies using session_state
+- ✅ Fixed ImportError in strategy execution by removing import statements
+- ✅ All features tested and verified working correctly with end-to-end tests
 
 ## External Dependencies
 

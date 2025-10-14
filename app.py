@@ -53,8 +53,8 @@ def main():
         # Analysis mode selection
         analysis_mode = st.radio(
             "Analysis Mode",
-            ["Single Stock", "Stock Comparison", "Strategy Backtesting"],
-            help="Choose analysis mode: single stock, comparison, or strategy backtesting"
+            ["Single Stock", "Stock Comparison", "Strategy Backtesting", "🤖 AI Strategy Backtesting"],
+            help="Choose analysis mode: single stock, comparison, traditional strategy backtesting, or AI-powered strategy creation"
         )
         
         st.markdown("---")
@@ -113,6 +113,107 @@ def main():
             long_window = st.number_input("Long MA Period", min_value=20, max_value=200, value=50)
             initial_capital = st.number_input("Initial Capital ($)", min_value=1000, value=10000, step=1000)
             commission = st.number_input("Commission Rate (%)", min_value=0.0, max_value=2.0, value=0.1, step=0.01) / 100
+            
+        elif analysis_mode == "🤖 AI Strategy Backtesting":
+            # AI Strategy backtesting
+            st.subheader("🤖 AI Strategy Backtesting")
+            st.markdown("用自然语言描述策略，AI自动生成并回测")
+            
+            # Stock symbol input
+            symbol_input = st.text_input(
+                "Stock Symbol",
+                placeholder="e.g., AAPL, GOOGL, MSFT",
+                help="Enter stock symbol to backtest AI strategy",
+                key="ai_symbol_input"
+            )
+            symbol = symbol_input.upper() if symbol_input else ""
+            
+            # Strategy description input
+            st.markdown("**📝 Strategy Description:**")
+            
+            # Example strategies dropdown
+            from utils.ai_strategy_generator import AIStrategyGenerator
+            ai_gen = AIStrategyGenerator()
+            example_strategies = ai_gen.get_example_strategies()
+            
+            # Initialize session state for selected example if not exists
+            if 'selected_ai_example' not in st.session_state:
+                st.session_state.selected_ai_example = "自定义策略"
+            
+            selected_example = st.selectbox(
+                "Quick Examples (Optional)",
+                ["自定义策略"] + list(example_strategies.keys()),
+                key="ai_example_selector",
+                help="Choose from common strategies or write your own"
+            )
+            
+            # When example changes, update the strategy description in session state  
+            if selected_example != st.session_state.selected_ai_example:
+                st.session_state.selected_ai_example = selected_example
+                if selected_example != "自定义策略":
+                    # Force the text area to update by deleting its key from session state
+                    if 'ai_strategy_description' in st.session_state:
+                        del st.session_state['ai_strategy_description']
+                    st.session_state.ai_strategy_text = example_strategies[selected_example]
+                else:
+                    if 'ai_strategy_description' in st.session_state:
+                        del st.session_state['ai_strategy_description']
+                    st.session_state.ai_strategy_text = ""
+                st.rerun()
+            
+            # Initialize text value if not exists
+            if 'ai_strategy_text' not in st.session_state:
+                st.session_state.ai_strategy_text = ""
+            
+            strategy_description = st.text_area(
+                "Strategy Description",
+                value=st.session_state.ai_strategy_text,
+                placeholder="例如：当RSI低于30时买入，高于70时卖出\n或：当5日均线上穿20日均线时买入，下穿时卖出",
+                help="用自然语言描述您的交易策略",
+                height=100,
+                key="ai_strategy_description"
+            )
+            
+            # Backtesting parameters
+            st.markdown("**⚙️ Backtesting Parameters:**")
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                ai_initial_capital = st.number_input(
+                    "Initial Capital ($)", 
+                    min_value=1000, 
+                    value=100000, 
+                    step=10000,
+                    key="ai_initial_capital"
+                )
+                ai_stop_loss = st.number_input(
+                    "Stop Loss (%)", 
+                    min_value=0.0, 
+                    max_value=50.0, 
+                    value=0.0, 
+                    step=1.0,
+                    help="Set to 0 to disable",
+                    key="ai_stop_loss"
+                ) / 100
+            
+            with col2:
+                ai_commission = st.number_input(
+                    "Commission Rate (%)", 
+                    min_value=0.0, 
+                    max_value=2.0, 
+                    value=0.1, 
+                    step=0.01,
+                    key="ai_commission"
+                ) / 100
+                ai_take_profit = st.number_input(
+                    "Take Profit (%)", 
+                    min_value=0.0, 
+                    max_value=100.0, 
+                    value=0.0, 
+                    step=1.0,
+                    help="Set to 0 to disable",
+                    key="ai_take_profit"
+                ) / 100
         
         # Time period selection
         time_periods = {
@@ -388,12 +489,111 @@ def main():
         elif analysis_mode == "Stock Comparison":
             fetch_button = st.button("🔄 Compare Stocks", type="primary", use_container_width=True)
             fetch_enabled = fetch_button and len(symbols) >= 2
-        else:  # Strategy Backtesting
+        elif analysis_mode == "Strategy Backtesting":
             fetch_button = st.button("🔄 Run Backtest", type="primary", use_container_width=True)
             fetch_enabled = fetch_button and symbol
+        else:  # AI Strategy Backtesting
+            fetch_button = st.button("🤖 Generate & Run Strategy", type="primary", use_container_width=True)
+            fetch_enabled = fetch_button and symbol and strategy_description
     
     # Main content area
-    if analysis_mode == "Strategy Backtesting" and fetch_enabled:
+    if analysis_mode == "🤖 AI Strategy Backtesting" and fetch_enabled:
+        st.session_state.selected_symbol = symbol
+        
+        # Step 1: Generate strategy code using AI
+        st.markdown("### 🤖 AI Strategy Generation")
+        
+        with st.spinner("🧠 AI正在分析您的策略描述并生成代码..."):
+            from utils.ai_strategy_generator import AIStrategyGenerator
+            from utils.strategy_executor import StrategyExecutor
+            
+            ai_gen = AIStrategyGenerator()
+            code, strategy_name, error = ai_gen.generate_strategy(strategy_description)
+            
+            if error:
+                st.error(f"❌ AI生成失败: {error}")
+            elif code:
+                st.success(f"✅ 策略代码生成成功: {strategy_name}")
+                
+                # Display generated code
+                with st.expander("📄 查看生成的策略代码", expanded=True):
+                    st.code(code, language="python")
+                
+                # Step 2: Fetch stock data
+                st.markdown("### 📊 Fetching Stock Data")
+                
+                with st.spinner(f"获取 {symbol} 的历史数据..."):
+                    try:
+                        fetcher = StockDataFetcher(symbol)
+                        
+                        period = time_periods[selected_period]
+                        if use_custom_range and start_date and end_date:
+                            historical = fetcher.get_historical_data_range(start_date, end_date)
+                            period_display = f"{start_date} to {end_date}"
+                        else:
+                            historical = fetcher.get_historical_data(period)
+                            period_display = selected_period
+                        
+                        if historical is not None and not historical.empty:
+                            st.success(f"✅ 获取了 {len(historical)} 天的数据")
+                            
+                            # Step 3: Execute strategy
+                            st.markdown("### ⚙️ Strategy Execution")
+                            
+                            with st.spinner("执行策略并生成交易信号..."):
+                                executor = StrategyExecutor()
+                                signals, exec_error = executor.execute_strategy(code, historical)
+                                
+                                if exec_error:
+                                    st.error(f"❌ 策略执行失败: {exec_error}")
+                                elif signals is not None:
+                                    num_buy_signals = len(signals[signals == 1])
+                                    num_sell_signals = len(signals[signals == -1])
+                                    st.success(f"✅ 策略执行成功，生成了 {num_buy_signals} 个买入信号和 {num_sell_signals} 个卖出信号")
+                                    
+                                    # Step 4: Run backtest
+                                    st.markdown("### 📈 Backtesting Results")
+                                    
+                                    with st.spinner("运行回测..."):
+                                        # Convert stop_loss and take_profit
+                                        stop_loss_val = ai_stop_loss if ai_stop_loss > 0 else None
+                                        take_profit_val = ai_take_profit if ai_take_profit > 0 else None
+                                        
+                                        backtest_results = executor.backtest_strategy(
+                                            signals=signals,
+                                            data=historical,
+                                            initial_capital=ai_initial_capital,
+                                            commission_rate=ai_commission,
+                                            stop_loss=stop_loss_val,
+                                            take_profit=take_profit_val
+                                        )
+                                        
+                                        # Store results in session state
+                                        st.session_state.ai_backtest_results = {
+                                            'results': backtest_results,
+                                            'symbol': symbol,
+                                            'period': period_display,
+                                            'strategy_name': strategy_name,
+                                            'strategy_code': code,
+                                            'strategy_description': strategy_description,
+                                            'signals': signals,
+                                            'historical': historical,
+                                            'params': {
+                                                'initial_capital': ai_initial_capital,
+                                                'commission': ai_commission,
+                                                'stop_loss': ai_stop_loss,
+                                                'take_profit': ai_take_profit
+                                            }
+                                        }
+                                        
+                                        st.success("✅ 回测完成！")
+                        else:
+                            st.error(f"❌ 无法获取 {symbol} 的数据")
+                    
+                    except Exception as e:
+                        st.error(f"❌ 错误: {str(e)}")
+    
+    elif analysis_mode == "Strategy Backtesting" and fetch_enabled:
         st.session_state.selected_symbol = symbol
         
         with st.spinner(f"Running SMA strategy backtest for {symbol}..."):
@@ -544,6 +744,8 @@ def main():
         display_stock_comparison(st.session_state.comparison_data)
     elif analysis_mode == "Strategy Backtesting" and st.session_state.get('backtest_results'):
         display_backtest_results(st.session_state.backtest_results)
+    elif analysis_mode == "🤖 AI Strategy Backtesting" and st.session_state.get('ai_backtest_results'):
+        display_ai_backtest_results(st.session_state.ai_backtest_results)
     else:
         # Welcome message
         st.markdown("""
@@ -1713,6 +1915,217 @@ def display_backtest_results(backtest_data):
                     mime="text/html"
                 )
 
+def display_ai_backtest_results(backtest_data):
+    """Display AI strategy backtesting results with enhanced visualizations"""
+    results = backtest_data['results']
+    symbol = backtest_data['symbol']
+    period = backtest_data['period']
+    strategy_name = backtest_data['strategy_name']
+    strategy_code = backtest_data['strategy_code']
+    strategy_description = backtest_data['strategy_description']
+    signals = backtest_data['signals']
+    historical = backtest_data['historical']
+    params = backtest_data['params']
+    
+    st.header(f"🤖 AI Strategy Backtest Results - {symbol}")
+    st.markdown(f"**Strategy:** {strategy_name}")
+    st.markdown(f"**Period:** {period}")
+    
+    # Strategy Description
+    with st.expander("📝 Strategy Description", expanded=False):
+        st.info(strategy_description)
+    
+    # Generated Code
+    with st.expander("💻 Generated Strategy Code", expanded=False):
+        st.code(strategy_code, language="python")
+    
+    # Strategy Parameters
+    st.subheader("⚙️ Backtesting Parameters")
+    param_col1, param_col2, param_col3, param_col4 = st.columns(4)
+    
+    with param_col1:
+        st.metric("Initial Capital", f"${params['initial_capital']:,}")
+    with param_col2:
+        st.metric("Commission", f"{params['commission']*100:.2f}%")
+    with param_col3:
+        st.metric("Stop Loss", f"{params['stop_loss']*100:.1f}%" if params['stop_loss'] > 0 else "Disabled")
+    with param_col4:
+        st.metric("Take Profit", f"{params['take_profit']*100:.1f}%" if params['take_profit'] > 0 else "Disabled")
+    
+    # Performance Metrics
+    st.subheader("📈 Performance Metrics")
+    
+    metric_col1, metric_col2, metric_col3, metric_col4 = st.columns(4)
+    
+    with metric_col1:
+        total_return_pct = results['total_return_pct']
+        st.metric(
+            "Total Return", 
+            f"{total_return_pct:.2f}%",
+            delta=f"{total_return_pct:.2f}%" if total_return_pct >= 0 else f"{total_return_pct:.2f}%"
+        )
+        st.metric("Final Portfolio Value", f"${results['final_equity']:,.2f}")
+    
+    with metric_col2:
+        st.metric("Annualized Return", f"{results['annualized_return_pct']:.2f}%")
+        st.metric("Total Trades", results['total_trades'])
+    
+    with metric_col3:
+        st.metric("Sharpe Ratio", f"{results['sharpe_ratio']:.2f}")
+        st.metric("Max Drawdown", f"{results['max_drawdown_pct']:.2f}%")
+    
+    with metric_col4:
+        # Calculate win rate
+        profitable_trades = sum(1 for t in results['trades'] if 'SELL' in t['type'] and len(results['trades']) > 1)
+        win_rate = (profitable_trades / len([t for t in results['trades'] if 'SELL' in t['type']]) * 100) if len([t for t in results['trades'] if 'SELL' in t['type']]) > 0 else 0
+        st.metric("Win Rate", f"{win_rate:.1f}%")
+        st.metric("Buy Signals", len([s for s in signals if s == 1]))
+    
+    # Equity Curve Chart
+    st.subheader("📊 Equity Curve & Trading Signals")
+    
+    # Create equity curve with trading signals
+    equity_df = pd.DataFrame(results['equity_curve'])
+    
+    from plotly.subplots import make_subplots
+    
+    fig = make_subplots(
+        rows=2, cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.05,
+        row_heights=[0.7, 0.3],
+        subplot_titles=(f'{symbol} Price & Signals', 'Portfolio Equity')
+    )
+    
+    # Price chart with signals
+    fig.add_trace(
+        go.Candlestick(
+            x=historical.index,
+            open=historical['Open'],
+            high=historical['High'],
+            low=historical['Low'],
+            close=historical['Close'],
+            name='Price'
+        ),
+        row=1, col=1
+    )
+    
+    # Buy signals
+    buy_signals = historical[signals == 1]
+    if len(buy_signals) > 0:
+        fig.add_trace(
+            go.Scatter(
+                x=buy_signals.index,
+                y=buy_signals['Low'] * 0.98,
+                mode='markers',
+                marker=dict(symbol='triangle-up', size=12, color='green'),
+                name='Buy Signal'
+            ),
+            row=1, col=1
+        )
+    
+    # Sell signals
+    sell_signals = historical[signals == -1]
+    if len(sell_signals) > 0:
+        fig.add_trace(
+            go.Scatter(
+                x=sell_signals.index,
+                y=sell_signals['High'] * 1.02,
+                mode='markers',
+                marker=dict(symbol='triangle-down', size=12, color='red'),
+                name='Sell Signal'
+            ),
+            row=1, col=1
+        )
+    
+    # Equity curve
+    fig.add_trace(
+        go.Scatter(
+            x=equity_df['date'],
+            y=equity_df['equity'],
+            mode='lines',
+            name='Portfolio Value',
+            line=dict(color='blue', width=2)
+        ),
+        row=2, col=1
+    )
+    
+    # Add initial capital line
+    fig.add_hline(
+        y=params['initial_capital'],
+        line_dash="dash",
+        line_color="gray",
+        annotation_text="Initial Capital",
+        row=2, col=1
+    )
+    
+    fig.update_xaxes(title_text="Date", row=2, col=1)
+    fig.update_yaxes(title_text="Price ($)", row=1, col=1)
+    fig.update_yaxes(title_text="Portfolio Value ($)", row=2, col=1)
+    
+    fig.update_layout(
+        height=800,
+        showlegend=True,
+        hovermode='x unified'
+    )
+    
+    st.plotly_chart(fig, use_container_width=True)
+    
+    # Trade History
+    if results['trades'] and len(results['trades']) > 0:
+        st.subheader("📋 Trade History")
+        trades_df = pd.DataFrame(results['trades'])
+        
+        # Format the dataframe
+        trades_df['date'] = pd.to_datetime(trades_df['date']).dt.strftime('%Y-%m-%d %H:%M')
+        trades_df['value'] = trades_df['value'].apply(lambda x: f"${x:,.2f}")
+        trades_df['price'] = trades_df['price'].apply(lambda x: f"${x:.2f}")
+        
+        # Rename columns
+        trades_df.columns = ['Date', 'Action', 'Price', 'Quantity', 'Value']
+        
+        st.dataframe(trades_df, use_container_width=True, hide_index=True)
+        
+        # Export options
+        st.subheader("📥 Export Results")
+        export_col1, export_col2 = st.columns(2)
+        
+        with export_col1:
+            # CSV Export
+            if st.button("📊 Export Trade Data (CSV)", use_container_width=True):
+                csv_buffer = io.StringIO()
+                trades_df.to_csv(csv_buffer, index=False)
+                
+                st.download_button(
+                    label="⬇️ Download Trade History",
+                    data=csv_buffer.getvalue(),
+                    file_name=f"{symbol}_{strategy_name}_trades.csv",
+                    mime="text/csv"
+                )
+        
+        with export_col2:
+            # Chart Export
+            if st.button("🖼️ Export Chart as PNG", use_container_width=True):
+                try:
+                    img_bytes = fig.to_image(format="png", width=1400, height=900)
+                    st.download_button(
+                        label="⬇️ Download Chart",
+                        data=img_bytes,
+                        file_name=f"{symbol}_{strategy_name}_chart.png",
+                        mime="image/png"
+                    )
+                except Exception as e:
+                    st.warning("PNG export failed. Generating HTML fallback...")
+                    html_buffer = io.StringIO()
+                    fig.write_html(html_buffer)
+                    st.download_button(
+                        label="⬇️ Download Chart (HTML)",
+                        data=html_buffer.getvalue(),
+                        file_name=f"{symbol}_{strategy_name}_chart.html",
+                        mime="text/html"
+                    )
+    else:
+        st.info("No trades were executed during this backtest period.")
 
 if __name__ == "__main__":
     main()
