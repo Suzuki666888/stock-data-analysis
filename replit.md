@@ -87,9 +87,9 @@ Project Status: **Ready for GitHub publication** 🚀
 - ✅ Fixed indicators_config real-time update: users can now toggle indicators after fetching data
 - ✅ Fixed Wilder smoothing function: added length check to handle datasets shorter than smoothing window
 - ✅ Fixed show_technical logic: technical chart displays regardless of chart type when enabled
-- ✅ Fixed Quick Examples auto-population for AI strategies using session_state
-- ✅ Fixed ImportError in strategy execution by removing import statements
-- ✅ All features tested and verified working correctly with end-to-end tests
+- ✅ Fixed Quick Examples auto-population using on_change callback (final solution)
+- ✅ Fixed Trade History/Export display: always visible even with 0 trades
+- ✅ All features tested and verified working correctly with comprehensive end-to-end tests
 
 ## External Dependencies
 

@@ -136,38 +136,28 @@ def main():
             ai_gen = AIStrategyGenerator()
             example_strategies = ai_gen.get_example_strategies()
             
-            # Initialize session state for selected example if not exists
-            if 'selected_ai_example' not in st.session_state:
-                st.session_state.selected_ai_example = "自定义策略"
+            # Callback function for Quick Examples selection
+            def update_strategy_text():
+                selected = st.session_state.ai_example_selector
+                if selected != "自定义策略":
+                    st.session_state.ai_strategy_description = example_strategies[selected]
+                else:
+                    st.session_state.ai_strategy_description = ""
+            
+            # Initialize the text area value if not exists
+            if 'ai_strategy_description' not in st.session_state:
+                st.session_state.ai_strategy_description = ""
             
             selected_example = st.selectbox(
                 "Quick Examples (Optional)",
                 ["自定义策略"] + list(example_strategies.keys()),
                 key="ai_example_selector",
+                on_change=update_strategy_text,
                 help="Choose from common strategies or write your own"
             )
             
-            # When example changes, update the strategy description in session state  
-            if selected_example != st.session_state.selected_ai_example:
-                st.session_state.selected_ai_example = selected_example
-                if selected_example != "自定义策略":
-                    # Force the text area to update by deleting its key from session state
-                    if 'ai_strategy_description' in st.session_state:
-                        del st.session_state['ai_strategy_description']
-                    st.session_state.ai_strategy_text = example_strategies[selected_example]
-                else:
-                    if 'ai_strategy_description' in st.session_state:
-                        del st.session_state['ai_strategy_description']
-                    st.session_state.ai_strategy_text = ""
-                st.rerun()
-            
-            # Initialize text value if not exists
-            if 'ai_strategy_text' not in st.session_state:
-                st.session_state.ai_strategy_text = ""
-            
             strategy_description = st.text_area(
                 "Strategy Description",
-                value=st.session_state.ai_strategy_text,
                 placeholder="例如：当RSI低于30时买入，高于70时卖出\n或：当5日均线上穿20日均线时买入，下穿时卖出",
                 help="用自然语言描述您的交易策略",
                 height=100,
@@ -2072,8 +2062,8 @@ def display_ai_backtest_results(backtest_data):
     st.plotly_chart(fig, use_container_width=True)
     
     # Trade History
+    st.subheader("📋 Trade History")
     if results['trades'] and len(results['trades']) > 0:
-        st.subheader("📋 Trade History")
         trades_df = pd.DataFrame(results['trades'])
         
         # Format the dataframe
@@ -2085,15 +2075,19 @@ def display_ai_backtest_results(backtest_data):
         trades_df.columns = ['Date', 'Action', 'Price', 'Quantity', 'Value']
         
         st.dataframe(trades_df, use_container_width=True, hide_index=True)
-        
-        # Export options
-        st.subheader("📥 Export Results")
-        export_col1, export_col2 = st.columns(2)
-        
-        with export_col1:
-            # CSV Export
-            if st.button("📊 Export Trade Data (CSV)", use_container_width=True):
+    else:
+        st.info("⚠️ No trades executed. The strategy may not have generated enough buy/sell signals with the given data.")
+    
+    # Export options (always show)
+    st.subheader("📥 Export Results")
+    export_col1, export_col2 = st.columns(2)
+    
+    with export_col1:
+        # CSV Export
+        if st.button("📊 Export Trade Data (CSV)", use_container_width=True):
+            if results['trades'] and len(results['trades']) > 0:
                 csv_buffer = io.StringIO()
+                trades_df = pd.DataFrame(results['trades'])
                 trades_df.to_csv(csv_buffer, index=False)
                 
                 st.download_button(
@@ -2102,30 +2096,30 @@ def display_ai_backtest_results(backtest_data):
                     file_name=f"{symbol}_{strategy_name}_trades.csv",
                     mime="text/csv"
                 )
-        
-        with export_col2:
-            # Chart Export
-            if st.button("🖼️ Export Chart as PNG", use_container_width=True):
-                try:
-                    img_bytes = fig.to_image(format="png", width=1400, height=900)
-                    st.download_button(
-                        label="⬇️ Download Chart",
-                        data=img_bytes,
-                        file_name=f"{symbol}_{strategy_name}_chart.png",
-                        mime="image/png"
-                    )
-                except Exception as e:
-                    st.warning("PNG export failed. Generating HTML fallback...")
-                    html_buffer = io.StringIO()
-                    fig.write_html(html_buffer)
-                    st.download_button(
-                        label="⬇️ Download Chart (HTML)",
-                        data=html_buffer.getvalue(),
-                        file_name=f"{symbol}_{strategy_name}_chart.html",
-                        mime="text/html"
-                    )
-    else:
-        st.info("No trades were executed during this backtest period.")
+            else:
+                st.warning("No trade data available to export")
+    
+    with export_col2:
+        # Chart Export
+        if st.button("🖼️ Export Chart as PNG", use_container_width=True):
+            try:
+                img_bytes = fig.to_image(format="png", width=1400, height=900)
+                st.download_button(
+                    label="⬇️ Download Chart",
+                    data=img_bytes,
+                    file_name=f"{symbol}_{strategy_name}_chart.png",
+                    mime="image/png"
+                )
+            except Exception as e:
+                st.warning("PNG export failed. Generating HTML fallback...")
+                html_buffer = io.StringIO()
+                fig.write_html(html_buffer)
+                st.download_button(
+                    label="⬇️ Download Chart (HTML)",
+                    data=html_buffer.getvalue(),
+                    file_name=f"{symbol}_{strategy_name}_chart.html",
+                    mime="text/html"
+                )
 
 if __name__ == "__main__":
     main()
