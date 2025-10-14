@@ -33,14 +33,21 @@ class AIStrategyGenerator:
 
 **常用技术指标计算示例：**
 - 简单移动平均：data['Close'].rolling(window=20).mean()
+- 价格变化：data['Close'].diff() 或 data['Close'].pct_change()
 - RSI：需要自己实现或使用pandas计算
 - MACD：使用EMA差值
 - 布林带：使用rolling mean和std
 
+**重要提醒：**
+- 始终使用pandas Series/DataFrame方法，不要转换为numpy数组
+- 使用data['Close']而不是data['Close'].values
+- 使用.diff(), .pct_change(), .shift()等pandas方法
+- 不要使用np.diff()，使用pandas的.diff()方法
+
 **输出格式：**
 只输出Python代码，不要有任何解释文字。代码必须以```python开始，以```结束。
 
-**示例：**
+**示例1 - 双均线策略：**
 用户输入："当5日均线上穿20日均线时买入，下穿时卖出"
 你的输出：
 ```python
@@ -53,6 +60,27 @@ def strategy(data):
     signals[(ma5 > ma20) & (ma5.shift(1) <= ma20.shift(1))] = 1
     # 死叉卖出
     signals[(ma5 < ma20) & (ma5.shift(1) >= ma20.shift(1))] = -1
+    
+    return signals
+```
+
+**示例2 - RSI策略：**
+用户输入："当RSI低于30时买入，高于70时卖出"
+你的输出：
+```python
+def strategy(data):
+    signals = pd.Series(0, index=data.index)
+    
+    # 计算RSI
+    delta = data['Close'].diff()
+    gain = delta.where(delta > 0, 0).rolling(window=14).mean()
+    loss = -delta.where(delta < 0, 0).rolling(window=14).mean()
+    rs = gain / loss
+    rsi = 100 - (100 / (1 + rs))
+    
+    # 买卖信号
+    signals[rsi < 30] = 1
+    signals[rsi > 70] = -1
     
     return signals
 ```
