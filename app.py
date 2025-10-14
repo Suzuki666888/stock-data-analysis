@@ -63,6 +63,11 @@ def main():
         symbol = ""
         symbols = []
         
+        # Initialize default values for variables used in different modes
+        short_window = long_window = initial_capital = commission = 0
+        strategy_description = ""
+        ai_initial_capital = ai_commission = ai_stop_loss = ai_take_profit = 0
+        
         if analysis_mode == "Single Stock":
             # Stock symbol input
             symbol_input = st.text_input(
@@ -113,7 +118,7 @@ def main():
             long_window = st.number_input("Long MA Period", min_value=20, max_value=200, value=50)
             initial_capital = st.number_input("Initial Capital ($)", min_value=1000, value=10000, step=1000)
             commission = st.number_input("Commission Rate (%)", min_value=0.0, max_value=2.0, value=0.1, step=0.01) / 100
-            
+        
         elif analysis_mode == "🤖 AI Strategy Backtesting":
             # AI Strategy backtesting
             st.subheader("🤖 AI Strategy Backtesting")
@@ -204,6 +209,13 @@ def main():
                     help="Set to 0 to disable",
                     key="ai_take_profit"
                 ) / 100
+        else:
+            # Initialize default values for other modes to avoid LSP errors
+            strategy_description = ""
+            ai_initial_capital = 100000
+            ai_commission = 0.001
+            ai_stop_loss = 0.0
+            ai_take_profit = 0.0
         
         # Time period selection
         time_periods = {
