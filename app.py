@@ -53,8 +53,8 @@ def main():
         # Analysis mode selection
         analysis_mode = st.radio(
             "Analysis Mode",
-            ["Single Stock", "Stock Comparison", "Strategy Backtesting", "🤖 AI Strategy Backtesting", "🔍 AI Stock Screener"],
-            help="Choose analysis mode: single stock, comparison, traditional strategy backtesting, AI-powered strategy creation, or AI stock screening"
+            ["Single Stock", "Stock Comparison", "Strategy Backtesting"],
+            help="Choose analysis mode: single stock analysis, stock comparison, or strategy backtesting (including AI strategies)"
         )
         
         st.markdown("---")
@@ -67,6 +67,12 @@ def main():
         short_window = long_window = initial_capital = commission = 0
         strategy_description = ""
         ai_initial_capital = ai_commission = ai_stop_loss = ai_take_profit = 0
+        asset_type = "stock"
+        stock_symbols = []
+        stock_category = "popular"
+        strategy_type = "SMA Strategy"
+        ai_mode = "Single Stock Backtesting"
+        fetch_enabled = False
         
         if analysis_mode == "Single Stock":
             # Stock symbol input
@@ -102,213 +108,275 @@ def main():
                 symbols = []
                 
         elif analysis_mode == "Strategy Backtesting":
-            # Strategy backtesting symbol input
+            # Strategy backtesting
             st.subheader("🔄 Strategy Backtesting")
             
-            symbol_input = st.text_input(
-                "Enter Stock Symbol for Backtesting",
-                placeholder="e.g., AAPL, GOOGL, MSFT",
-                help="Enter stock symbol to backtest SMA strategy"
-            )
-            symbol = symbol_input.upper() if symbol_input else ""
-            
-            # Strategy parameters
-            st.markdown("**SMA Strategy Parameters:**")
-            short_window = st.number_input("Short MA Period", min_value=5, max_value=50, value=20)
-            long_window = st.number_input("Long MA Period", min_value=20, max_value=200, value=50)
-            initial_capital = st.number_input("Initial Capital ($)", min_value=1000, value=10000, step=1000)
-            commission = st.number_input("Commission Rate (%)", min_value=0.0, max_value=2.0, value=0.1, step=0.01) / 100
-        
-        elif analysis_mode == "🤖 AI Strategy Backtesting":
-            # AI Strategy backtesting
-            st.subheader("🤖 AI Strategy Backtesting")
-            st.markdown("用自然语言描述策略，AI自动生成并回测")
-            
-            # Asset type selection
-            from utils.multi_asset_fetcher import MultiAssetFetcher
-            
-            st.markdown("**📊 Asset Type & Symbol:**")
-            asset_type = st.selectbox(
-                "Select Asset Type",
-                ["stock", "etf", "fund", "index"],
-                format_func=lambda x: {"stock": "📈 Stock (股票)", "etf": "📊 ETF", "fund": "💼 Fund (基金)", "index": "📉 Index (指数)"}.get(x, x),
-                help="Choose the type of asset to analyze",
-                key="ai_asset_type"
+            # Strategy type selection
+            strategy_type = st.radio(
+                "Strategy Type",
+                ["SMA Strategy", "🤖 AI Strategy"],
+                help="Choose between traditional SMA strategy or AI-powered strategy generation",
+                key="strategy_type"
             )
             
-            # Popular assets quick select
-            popular_assets = MultiAssetFetcher.get_popular_assets()
-            selected_popular = st.selectbox(
-                "Popular Assets (Optional)",
-                ["自定义"] + popular_assets.get(asset_type, []),
-                help="Choose from popular assets or enter custom symbol below",
-                key="ai_popular_asset"
-            )
+            st.markdown("---")
             
-            # Extract symbol from popular selection
-            default_symbol = ""
-            if selected_popular != "自定义":
-                default_symbol = selected_popular.split(" - ")[0] if " - " in selected_popular else selected_popular
-            
-            # Stock symbol input
-            symbol_input = st.text_input(
-                f"{asset_type.upper()} Symbol",
-                value=default_symbol,
-                placeholder="e.g., AAPL, SPY, VFIAX, ^GSPC",
-                help=f"Enter {asset_type} symbol to backtest AI strategy",
-                key="ai_symbol_input"
-            )
-            symbol = symbol_input.upper() if symbol_input else ""
-            
-            # Strategy description input
-            st.markdown("**📝 Strategy Description:**")
-            
-            # Example strategies dropdown
-            from utils.ai_strategy_generator import AIStrategyGenerator
-            ai_gen = AIStrategyGenerator()
-            example_strategies = ai_gen.get_example_strategies()
-            
-            # Callback function for Quick Examples selection
-            def update_strategy_text():
-                selected = st.session_state.ai_example_selector
-                if selected != "自定义策略":
-                    st.session_state.ai_strategy_description = example_strategies[selected]
-                else:
-                    st.session_state.ai_strategy_description = ""
-            
-            # Initialize the text area value if not exists
-            if 'ai_strategy_description' not in st.session_state:
-                st.session_state.ai_strategy_description = ""
-            
-            selected_example = st.selectbox(
-                "Quick Examples (Optional)",
-                ["自定义策略"] + list(example_strategies.keys()),
-                key="ai_example_selector",
-                on_change=update_strategy_text,
-                help="Choose from common strategies or write your own"
-            )
-            
-            strategy_description = st.text_area(
-                "Strategy Description",
-                placeholder="例如：当RSI低于30时买入，高于70时卖出\n或：当5日均线上穿20日均线时买入，下穿时卖出",
-                help="用自然语言描述您的交易策略",
-                height=100,
-                key="ai_strategy_description"
-            )
-            
-            # Backtesting parameters
-            st.markdown("**⚙️ Backtesting Parameters:**")
-            col1, col2 = st.columns(2)
-            
-            with col1:
-                ai_initial_capital = st.number_input(
-                    "Initial Capital ($)", 
-                    min_value=1000, 
-                    value=100000, 
-                    step=10000,
-                    key="ai_initial_capital"
+            if strategy_type == "SMA Strategy":
+                # Traditional SMA strategy backtesting
+                st.markdown("**📈 SMA Strategy (Single Stock)**")
+                
+                symbol_input = st.text_input(
+                    "Enter Stock Symbol for Backtesting",
+                    placeholder="e.g., AAPL, GOOGL, MSFT",
+                    help="Enter stock symbol to backtest SMA strategy"
                 )
-                ai_stop_loss = st.number_input(
-                    "Stop Loss (%)", 
-                    min_value=0.0, 
-                    max_value=50.0, 
-                    value=0.0, 
-                    step=1.0,
-                    help="Set to 0 to disable",
-                    key="ai_stop_loss"
-                ) / 100
+                symbol = symbol_input.upper() if symbol_input else ""
+                
+                # Strategy parameters
+                st.markdown("**SMA Strategy Parameters:**")
+                short_window = st.number_input("Short MA Period", min_value=5, max_value=50, value=20)
+                long_window = st.number_input("Long MA Period", min_value=20, max_value=200, value=50)
+                initial_capital = st.number_input("Initial Capital ($)", min_value=1000, value=10000, step=1000)
+                commission = st.number_input("Commission Rate (%)", min_value=0.0, max_value=2.0, value=0.1, step=0.01) / 100
             
-            with col2:
-                ai_commission = st.number_input(
-                    "Commission Rate (%)", 
-                    min_value=0.0, 
-                    max_value=2.0, 
-                    value=0.1, 
-                    step=0.01,
-                    key="ai_commission"
-                ) / 100
-                ai_take_profit = st.number_input(
-                    "Take Profit (%)", 
-                    min_value=0.0, 
-                    max_value=100.0, 
-                    value=0.0, 
-                    step=1.0,
-                    help="Set to 0 to disable",
-                    key="ai_take_profit"
-                ) / 100
-        
-        elif analysis_mode == "🔍 AI Stock Screener":
-            # AI Stock Screener
-            st.subheader("🔍 AI Stock Screener")
-            st.markdown("用AI策略筛选多只股票")
-            
-            # Stock universe selection
-            from utils.stock_screener import StockScreener
-            
-            st.markdown("**📊 Stock Universe:**")
-            stock_category = st.selectbox(
-                "Select Stock Category",
-                ["popular", "tech", "finance", "healthcare", "consumer"],
-                format_func=lambda x: {
-                    "popular": "🌟 Popular Stocks",
-                    "tech": "💻 Technology",
-                    "finance": "💰 Finance",
-                    "healthcare": "🏥 Healthcare",
-                    "consumer": "🛒 Consumer"
-                }.get(x, x),
-                help="Choose a category of stocks to screen",
-                key="stock_category"
-            )
-            
-            # Get stock list
-            screener = StockScreener()
-            default_stocks = screener.get_stock_universe(stock_category)
-            
-            # Allow custom stock list
-            use_custom_stocks = st.checkbox("Use Custom Stock List", key="use_custom_stocks")
-            
-            if use_custom_stocks:
-                custom_stocks_input = st.text_area(
-                    "Stock Symbols (comma-separated)",
-                    placeholder="e.g., AAPL, GOOGL, MSFT, TSLA",
-                    help="Enter stock symbols separated by commas",
-                    key="custom_stocks_input"
+            elif strategy_type == "🤖 AI Strategy":
+                # AI Strategy backtesting
+                st.markdown("**🤖 AI Strategy**")
+                
+                # Application mode selection
+                ai_mode = st.radio(
+                    "Application Mode",
+                    ["Single Stock Backtesting", "Multi-Stock Screening"],
+                    help="Single stock: backtest AI strategy on one stock; Multi-stock: screen multiple stocks using AI strategy",
+                    key="ai_application_mode"
                 )
-                stock_symbols = [s.strip().upper() for s in custom_stocks_input.split(",") if s.strip()]
-            else:
-                st.info(f"📋 Using {len(default_stocks)} stocks from {stock_category} category")
-                stock_symbols = default_stocks
-            
-            # Strategy description
-            st.markdown("**📝 Screening Strategy:**")
-            
-            # Example screening strategies
-            screening_examples = {
-                "强势股筛选": "当RSI大于60且价格在20日均线上方时买入",
-                "超跌股筛选": "当RSI低于30且价格跌破布林带下轨时买入",
-                "动量突破": "当价格突破20日高点且成交量放大时买入",
-                "趋势跟随": "当50日均线上穿200日均线时买入"
-            }
-            
-            selected_screening = st.selectbox(
-                "Quick Examples (Optional)",
-                ["自定义策略"] + list(screening_examples.keys()),
-                key="screening_example_selector"
-            )
-            
-            default_screening_desc = screening_examples.get(selected_screening, "")
-            
-            screening_description = st.text_area(
-                "Strategy Description",
-                value=default_screening_desc if selected_screening != "自定义策略" else "",
-                placeholder="例如：当RSI大于60且MACD金叉时买入",
-                help="用自然语言描述您的筛选策略",
-                height=100,
-                key="screening_description"
-            )
-            
-            strategy_description = screening_description  # For compatibility
-            asset_type = "stock"
+                
+                st.markdown("---")
+                
+                if ai_mode == "Single Stock Backtesting":
+                    # Single stock AI backtesting
+                    # Asset type selection
+                    from utils.multi_asset_fetcher import MultiAssetFetcher
+                    
+                    st.markdown("**📊 Asset Type & Symbol:**")
+                    asset_type = st.selectbox(
+                        "Select Asset Type",
+                        ["stock", "etf", "fund", "index"],
+                        format_func=lambda x: {"stock": "📈 Stock (股票)", "etf": "📊 ETF", "fund": "💼 Fund (基金)", "index": "📉 Index (指数)"}.get(x, x),
+                        help="Choose the type of asset to analyze",
+                        key="ai_asset_type"
+                    )
+                    
+                    # Popular assets quick select
+                    popular_assets = MultiAssetFetcher.get_popular_assets()
+                    selected_popular = st.selectbox(
+                        "Popular Assets (Optional)",
+                        ["自定义"] + popular_assets.get(asset_type, []),
+                        help="Choose from popular assets or enter custom symbol below",
+                        key="ai_popular_asset"
+                    )
+                    
+                    # Extract symbol from popular selection
+                    default_symbol = ""
+                    if selected_popular != "自定义":
+                        default_symbol = selected_popular.split(" - ")[0] if " - " in selected_popular else selected_popular
+                    
+                    # Stock symbol input
+                    symbol_input = st.text_input(
+                        f"{asset_type.upper()} Symbol",
+                        value=default_symbol,
+                        placeholder="e.g., AAPL, SPY, VFIAX, ^GSPC",
+                        help=f"Enter {asset_type} symbol to backtest AI strategy",
+                        key="ai_symbol_input"
+                    )
+                    symbol = symbol_input.upper() if symbol_input else ""
+                    
+                    # Strategy description input
+                    st.markdown("**📝 Strategy Description:**")
+                    
+                    # Example strategies dropdown
+                    from utils.ai_strategy_generator import AIStrategyGenerator
+                    ai_gen = AIStrategyGenerator()
+                    example_strategies = ai_gen.get_example_strategies()
+                    
+                    # Callback function for Quick Examples selection
+                    def update_strategy_text():
+                        selected = st.session_state.ai_example_selector
+                        if selected != "自定义策略":
+                            st.session_state.ai_strategy_description = example_strategies[selected]
+                        else:
+                            st.session_state.ai_strategy_description = ""
+                    
+                    # Initialize the text area value if not exists
+                    if 'ai_strategy_description' not in st.session_state:
+                        st.session_state.ai_strategy_description = ""
+                    
+                    selected_example = st.selectbox(
+                        "Quick Examples (Optional)",
+                        ["自定义策略"] + list(example_strategies.keys()),
+                        key="ai_example_selector",
+                        on_change=update_strategy_text,
+                        help="Choose from common strategies or write your own"
+                    )
+                    
+                    strategy_description = st.text_area(
+                        "Strategy Description",
+                        placeholder="例如：当RSI低于30时买入，高于70时卖出\n或：当5日均线上穿20日均线时买入，下穿时卖出",
+                        help="用自然语言描述您的交易策略",
+                        height=100,
+                        key="ai_strategy_description"
+                    )
+                    
+                    # Backtesting parameters
+                    st.markdown("**⚙️ Backtesting Parameters:**")
+                    col1, col2 = st.columns(2)
+                    
+                    with col1:
+                        ai_initial_capital = st.number_input(
+                            "Initial Capital ($)", 
+                            min_value=1000, 
+                            value=100000, 
+                            step=10000,
+                            key="ai_initial_capital"
+                        )
+                        ai_stop_loss = st.number_input(
+                            "Stop Loss (%)", 
+                            min_value=0.0, 
+                            max_value=50.0, 
+                            value=0.0, 
+                            step=1.0,
+                            help="Set to 0 to disable",
+                            key="ai_stop_loss"
+                        ) / 100
+                    
+                    with col2:
+                        ai_commission = st.number_input(
+                            "Commission Rate (%)", 
+                            min_value=0.0, 
+                            max_value=2.0, 
+                            value=0.1, 
+                            step=0.01,
+                            key="ai_commission"
+                        ) / 100
+                        ai_take_profit = st.number_input(
+                            "Take Profit (%)", 
+                            min_value=0.0, 
+                            max_value=100.0, 
+                            value=0.0, 
+                            step=1.0,
+                            help="Set to 0 to disable",
+                            key="ai_take_profit"
+                        ) / 100
+                
+                elif ai_mode == "Multi-Stock Screening":
+                    # Multi-stock screening with AI strategy
+                    from utils.stock_screener import StockScreener
+                    
+                    st.markdown("**📊 Stock Universe:**")
+                    stock_category = st.selectbox(
+                        "Select Stock Category",
+                        ["popular", "tech", "finance", "healthcare", "consumer"],
+                        format_func=lambda x: {
+                            "popular": "🌟 Popular Stocks",
+                            "tech": "💻 Technology",
+                            "finance": "💰 Finance",
+                            "healthcare": "🏥 Healthcare",
+                            "consumer": "🛒 Consumer"
+                        }.get(x, x),
+                        help="Choose a category of stocks to screen",
+                        key="stock_category"
+                    )
+                    
+                    # Get stock list
+                    screener = StockScreener()
+                    default_stocks = screener.get_stock_universe(stock_category)
+                    
+                    # Allow custom stock list
+                    use_custom_stocks = st.checkbox("Use Custom Stock List", key="use_custom_stocks")
+                    
+                    if use_custom_stocks:
+                        custom_stocks_input = st.text_area(
+                            "Stock Symbols (comma-separated)",
+                            placeholder="e.g., AAPL, GOOGL, MSFT, TSLA",
+                            help="Enter stock symbols separated by commas",
+                            key="custom_stocks_input"
+                        )
+                        stock_symbols = [s.strip().upper() for s in custom_stocks_input.split(",") if s.strip()]
+                    else:
+                        st.info(f"📋 Using {len(default_stocks)} stocks from {stock_category} category")
+                        stock_symbols = default_stocks
+                    
+                    # Strategy description
+                    st.markdown("**📝 Screening Strategy:**")
+                    
+                    # Example screening strategies
+                    screening_examples = {
+                        "强势股筛选": "当RSI大于60且价格在20日均线上方时买入",
+                        "超跌股筛选": "当RSI低于30且价格跌破布林带下轨时买入",
+                        "动量突破": "当价格突破20日高点且成交量放大时买入",
+                        "趋势跟随": "当50日均线上穿200日均线时买入"
+                    }
+                    
+                    selected_screening = st.selectbox(
+                        "Quick Examples (Optional)",
+                        ["自定义策略"] + list(screening_examples.keys()),
+                        key="screening_example_selector"
+                    )
+                    
+                    default_screening_desc = screening_examples.get(selected_screening, "")
+                    
+                    screening_description = st.text_area(
+                        "Strategy Description",
+                        value=default_screening_desc if selected_screening != "自定义策略" else "",
+                        placeholder="例如：当RSI大于60且MACD金叉时买入",
+                        help="用自然语言描述您的筛选策略",
+                        height=100,
+                        key="screening_description"
+                    )
+                    
+                    strategy_description = screening_description  # For compatibility
+                    asset_type = "stock"
+                    
+                    # Screening parameters
+                    st.markdown("**⚙️ Screening Parameters:**")
+                    col1, col2 = st.columns(2)
+                    
+                    with col1:
+                        ai_initial_capital = st.number_input(
+                            "Initial Capital ($)", 
+                            min_value=1000, 
+                            value=100000, 
+                            step=10000,
+                            key="screening_initial_capital"
+                        )
+                        ai_stop_loss = st.number_input(
+                            "Stop Loss (%)", 
+                            min_value=0.0, 
+                            max_value=50.0, 
+                            value=0.0, 
+                            step=1.0,
+                            help="Set to 0 to disable",
+                            key="screening_stop_loss"
+                        ) / 100
+                    
+                    with col2:
+                        ai_commission = st.number_input(
+                            "Commission Rate (%)", 
+                            min_value=0.0, 
+                            max_value=2.0, 
+                            value=0.1, 
+                            step=0.01,
+                            key="screening_commission"
+                        ) / 100
+                        ai_take_profit = st.number_input(
+                            "Take Profit (%)", 
+                            min_value=0.0, 
+                            max_value=100.0, 
+                            value=0.0, 
+                            step=1.0,
+                            help="Set to 0 to disable",
+                            key="screening_take_profit"
+                        ) / 100
         
         else:
             # Initialize default values for other modes to avoid LSP errors
@@ -596,17 +664,22 @@ def main():
             fetch_button = st.button("🔄 Compare Stocks", type="primary", use_container_width=True)
             fetch_enabled = fetch_button and len(symbols) >= 2
         elif analysis_mode == "Strategy Backtesting":
-            fetch_button = st.button("🔄 Run Backtest", type="primary", use_container_width=True)
-            fetch_enabled = fetch_button and symbol
-        elif analysis_mode == "🤖 AI Strategy Backtesting":
-            fetch_button = st.button("🤖 Generate & Run Strategy", type="primary", use_container_width=True)
-            fetch_enabled = fetch_button and symbol and strategy_description
-        else:  # AI Stock Screener
-            fetch_button = st.button("🔍 Screen Stocks", type="primary", use_container_width=True)
-            fetch_enabled = fetch_button and len(stock_symbols) > 0 and strategy_description
+            if strategy_type == "SMA Strategy":
+                fetch_button = st.button("🔄 Run Backtest", type="primary", use_container_width=True)
+                fetch_enabled = fetch_button and symbol
+            elif strategy_type == "🤖 AI Strategy":
+                if ai_mode == "Single Stock Backtesting":
+                    fetch_button = st.button("🤖 Generate & Run Strategy", type="primary", use_container_width=True)
+                    fetch_enabled = fetch_button and symbol and strategy_description
+                else:  # Multi-Stock Screening
+                    fetch_button = st.button("🔍 Screen Stocks", type="primary", use_container_width=True)
+                    fetch_enabled = fetch_button and len(stock_symbols) > 0 and strategy_description
+            else:
+                fetch_button = st.button("🔄 Run Backtest", type="primary", use_container_width=True)
+                fetch_enabled = False
     
     # Main content area
-    if analysis_mode == "🤖 AI Strategy Backtesting" and fetch_enabled:
+    if analysis_mode == "Strategy Backtesting" and strategy_type == "🤖 AI Strategy" and ai_mode == "Single Stock Backtesting" and fetch_enabled:
         st.session_state.selected_symbol = symbol
         
         # Step 1: Generate strategy code using AI
@@ -718,7 +791,7 @@ def main():
                     except Exception as e:
                         st.error(f"❌ 错误: {str(e)}")
     
-    elif analysis_mode == "Strategy Backtesting" and fetch_enabled:
+    elif analysis_mode == "Strategy Backtesting" and strategy_type == "SMA Strategy" and fetch_enabled:
         st.session_state.selected_symbol = symbol
         
         with st.spinner(f"Running SMA strategy backtest for {symbol}..."):
@@ -862,9 +935,9 @@ def main():
                 st.error(f"❌ Error fetching comparison data: {str(e)}")
                 return
     
-    elif analysis_mode == "🔍 AI Stock Screener" and fetch_enabled:
-        # AI Stock Screener execution
-        st.markdown("### 🔍 AI Stock Screening")
+    elif analysis_mode == "Strategy Backtesting" and strategy_type == "🤖 AI Strategy" and ai_mode == "Multi-Stock Screening" and fetch_enabled:
+        # Multi-stock AI screening execution
+        st.markdown("### 🔍 AI Multi-Stock Screening")
         
         # Step 1: Generate strategy code
         with st.spinner("🧠 AI正在生成筛选策略..."):
@@ -920,12 +993,17 @@ def main():
         display_stock_analysis(st.session_state.stock_data)
     elif analysis_mode == "Stock Comparison" and st.session_state.get('comparison_data'):
         display_stock_comparison(st.session_state.comparison_data)
-    elif analysis_mode == "Strategy Backtesting" and st.session_state.get('backtest_results'):
-        display_backtest_results(st.session_state.backtest_results)
-    elif analysis_mode == "🤖 AI Strategy Backtesting" and st.session_state.get('ai_backtest_results'):
-        display_ai_backtest_results(st.session_state.ai_backtest_results)
-    elif analysis_mode == "🔍 AI Stock Screener" and st.session_state.get('screening_results'):
-        display_screening_results(st.session_state.screening_results)
+    elif analysis_mode == "Strategy Backtesting":
+        # Handle different strategy types
+        if st.session_state.get('backtest_results'):
+            # Traditional SMA strategy results
+            display_backtest_results(st.session_state.backtest_results)
+        elif st.session_state.get('ai_backtest_results'):
+            # AI single stock backtesting results
+            display_ai_backtest_results(st.session_state.ai_backtest_results)
+        elif st.session_state.get('screening_results'):
+            # AI multi-stock screening results
+            display_screening_results(st.session_state.screening_results)
     else:
         # Welcome message
         st.markdown("""

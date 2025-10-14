@@ -74,34 +74,31 @@ Project Status: **Ready for GitHub publication** 🚀
 
 ### Recent Updates (October 2025)
 
-**🆕 Major Feature Expansion (October 14, 2025):**
+**🆕 Major Architecture Refactoring (October 14, 2025):**
 
-**AI Strategy Enhancement:**
+**New Unified Strategy Backtesting Architecture:**
+The application now uses a hierarchical structure where all strategy-related features are organized under a single "Strategy Backtesting" module:
+
+**Strategy Backtesting (Main Module):**
+- **SMA Strategy**: Traditional moving average crossover strategy (single stock)
+- **AI Strategy**: AI-powered strategy generation with two modes:
+  - **Single Stock Backtesting**: Apply AI-generated strategy to individual stocks/ETFs/funds/indices
+  - **Multi-Stock Screening**: Apply AI strategy to screen multiple stocks simultaneously
+
+**Key Architectural Changes:**
+- ✅ **Consolidated Structure**: Removed standalone "AI Strategy Backtesting" and "AI Stock Screener" modes
+- ✅ **Hierarchical Design**: AI features are now properly nested within Strategy Backtesting
+- ✅ **Integrated Workflow**: Stock screening is now part of AI strategy backtesting, not a separate feature
+- ✅ **Improved UX**: Users select strategy type first, then choose between single stock or multi-stock application
+
+**AI Strategy Features (Integrated):**
 - ✅ **Interactive AI Chat Assistant**: Real-time code optimization through conversational interface
 - ✅ **AI-Generated Result Explanations**: Automated analysis and insights for strategy performance
-- ✅ Integrated DeepSeek API for natural language to strategy code conversion
-- ✅ Secure execution sandbox with pandas/numpy support
-- ✅ Comprehensive backtesting with止损/止盈 support
-- ✅ Advanced visualizations: equity curve, trading signals, performance metrics
-- ✅ Quick example strategies: RSI, MACD, SMA, Bollinger Bands, Momentum
-- ✅ CSV/PNG export for strategy results
-
-**Multi-Asset Support:**
-- ✅ **Stock Analysis**: Full support for individual stocks
-- ✅ **ETF Analysis**: Specialized ETF data fetching and analysis
-- ✅ **Mutual Funds**: Fund-specific metrics and performance tracking
-- ✅ **Market Indices**: Index tracking and comparison (S&P 500, NASDAQ, etc.)
-- ✅ Popular asset quick-select for each category
-- ✅ Auto-detection of asset type
-
-**AI Stock Screener:**
-- ✅ **Multi-Stock Screening**: Apply AI strategies to screen multiple stocks
-- ✅ **Stock Universes**: Predefined categories (Tech, Finance, Healthcare, Consumer)
-- ✅ **Custom Stock Lists**: User-defined screening lists
+- ✅ **Multi-Asset Support**: Stocks, ETFs, Funds, and Indices (for single stock mode)
+- ✅ **Multi-Stock Screening**: Apply AI strategies to screen stock universes (Tech, Finance, Healthcare, Consumer)
 - ✅ **Smart Scoring System**: Algorithmic ranking based on strategy signals
-- ✅ **Top Recommendations**: AI-powered stock recommendations with detailed analysis
-- ✅ **Batch Processing**: Efficient screening of 10-100 stocks simultaneously
-- ✅ **Export Capabilities**: CSV export for screening results
+- ✅ **Comprehensive Backtesting**: Support for stop-loss/take-profit parameters
+- ✅ **Export Capabilities**: CSV/PNG export for results
 
 ⚠️ **Note**: Prototype implementation for educational use; see security notes in code
 
