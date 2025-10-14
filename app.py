@@ -532,7 +532,13 @@ def main():
                             
                             with st.spinner("执行策略并生成交易信号..."):
                                 executor = StrategyExecutor()
-                                signals, exec_error = executor.execute_strategy(code, historical)
+                                
+                                # Prepare data for strategy execution (set Date as index)
+                                historical_for_strategy = historical.copy()
+                                if 'Date' in historical_for_strategy.columns:
+                                    historical_for_strategy.set_index('Date', inplace=True)
+                                
+                                signals, exec_error = executor.execute_strategy(code, historical_for_strategy)
                                 
                                 if exec_error:
                                     st.error(f"❌ 策略执行失败: {exec_error}")
@@ -551,7 +557,7 @@ def main():
                                         
                                         backtest_results = executor.backtest_strategy(
                                             signals=signals,
-                                            data=historical,
+                                            data=historical_for_strategy,
                                             initial_capital=ai_initial_capital,
                                             commission_rate=ai_commission,
                                             stop_loss=stop_loss_val,
@@ -567,7 +573,7 @@ def main():
                                             'strategy_code': code,
                                             'strategy_description': strategy_description,
                                             'signals': signals,
-                                            'historical': historical,
+                                            'historical': historical_for_strategy,
                                             'params': {
                                                 'initial_capital': ai_initial_capital,
                                                 'commission': ai_commission,

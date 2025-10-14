@@ -22,13 +22,14 @@ class AIStrategyGenerator:
 
 **严格要求：**
 1. 函数签名必须是：def strategy(data: pd.DataFrame) -> pd.Series
-2. data是包含以下列的DataFrame：Open, High, Low, Close, Volume
+2. data是包含以下列的DataFrame：Open, High, Low, Close, Volume，索引是datetime类型的日期
 3. 返回值是交易信号Series：1=买入信号，-1=卖出信号，0=持有/无信号
 4. 只能使用pandas (pd) 和 numpy (np) 库，这两个库已经导入
 5. 可以使用常见技术指标计算函数（如SMA、EMA、RSI等）
-6. 不允许任何文件操作、网络请求、系统调用
+6. 不允许任何文件操作、网络请求、系统调用、import语句
 7. 代码必须简洁、高效、易读
 8. 必须处理边界情况（如指标计算初期的NaN值）
+9. 不要访问data.index.dt或任何datetime属性，直接使用价格和成交量数据
 
 **常用技术指标计算示例：**
 - 简单移动平均：data['Close'].rolling(window=20).mean()
