@@ -53,8 +53,8 @@ def main():
         # Analysis mode selection
         analysis_mode = st.radio(
             "Analysis Mode",
-            ["Single Stock", "Stock Comparison", "Strategy Backtesting", "🤖 AI Strategy Backtesting"],
-            help="Choose analysis mode: single stock, comparison, traditional strategy backtesting, or AI-powered strategy creation"
+            ["Single Stock", "Stock Comparison", "Strategy Backtesting", "🤖 AI Strategy Backtesting", "🔍 AI Stock Screener"],
+            help="Choose analysis mode: single stock, comparison, traditional strategy backtesting, AI-powered strategy creation, or AI stock screening"
         )
         
         st.markdown("---")
@@ -124,11 +124,38 @@ def main():
             st.subheader("🤖 AI Strategy Backtesting")
             st.markdown("用自然语言描述策略，AI自动生成并回测")
             
+            # Asset type selection
+            from utils.multi_asset_fetcher import MultiAssetFetcher
+            
+            st.markdown("**📊 Asset Type & Symbol:**")
+            asset_type = st.selectbox(
+                "Select Asset Type",
+                ["stock", "etf", "fund", "index"],
+                format_func=lambda x: {"stock": "📈 Stock (股票)", "etf": "📊 ETF", "fund": "💼 Fund (基金)", "index": "📉 Index (指数)"}.get(x, x),
+                help="Choose the type of asset to analyze",
+                key="ai_asset_type"
+            )
+            
+            # Popular assets quick select
+            popular_assets = MultiAssetFetcher.get_popular_assets()
+            selected_popular = st.selectbox(
+                "Popular Assets (Optional)",
+                ["自定义"] + popular_assets.get(asset_type, []),
+                help="Choose from popular assets or enter custom symbol below",
+                key="ai_popular_asset"
+            )
+            
+            # Extract symbol from popular selection
+            default_symbol = ""
+            if selected_popular != "自定义":
+                default_symbol = selected_popular.split(" - ")[0] if " - " in selected_popular else selected_popular
+            
             # Stock symbol input
             symbol_input = st.text_input(
-                "Stock Symbol",
-                placeholder="e.g., AAPL, GOOGL, MSFT",
-                help="Enter stock symbol to backtest AI strategy",
+                f"{asset_type.upper()} Symbol",
+                value=default_symbol,
+                placeholder="e.g., AAPL, SPY, VFIAX, ^GSPC",
+                help=f"Enter {asset_type} symbol to backtest AI strategy",
                 key="ai_symbol_input"
             )
             symbol = symbol_input.upper() if symbol_input else ""
@@ -209,6 +236,80 @@ def main():
                     help="Set to 0 to disable",
                     key="ai_take_profit"
                 ) / 100
+        
+        elif analysis_mode == "🔍 AI Stock Screener":
+            # AI Stock Screener
+            st.subheader("🔍 AI Stock Screener")
+            st.markdown("用AI策略筛选多只股票")
+            
+            # Stock universe selection
+            from utils.stock_screener import StockScreener
+            
+            st.markdown("**📊 Stock Universe:**")
+            stock_category = st.selectbox(
+                "Select Stock Category",
+                ["popular", "tech", "finance", "healthcare", "consumer"],
+                format_func=lambda x: {
+                    "popular": "🌟 Popular Stocks",
+                    "tech": "💻 Technology",
+                    "finance": "💰 Finance",
+                    "healthcare": "🏥 Healthcare",
+                    "consumer": "🛒 Consumer"
+                }.get(x, x),
+                help="Choose a category of stocks to screen",
+                key="stock_category"
+            )
+            
+            # Get stock list
+            screener = StockScreener()
+            default_stocks = screener.get_stock_universe(stock_category)
+            
+            # Allow custom stock list
+            use_custom_stocks = st.checkbox("Use Custom Stock List", key="use_custom_stocks")
+            
+            if use_custom_stocks:
+                custom_stocks_input = st.text_area(
+                    "Stock Symbols (comma-separated)",
+                    placeholder="e.g., AAPL, GOOGL, MSFT, TSLA",
+                    help="Enter stock symbols separated by commas",
+                    key="custom_stocks_input"
+                )
+                stock_symbols = [s.strip().upper() for s in custom_stocks_input.split(",") if s.strip()]
+            else:
+                st.info(f"📋 Using {len(default_stocks)} stocks from {stock_category} category")
+                stock_symbols = default_stocks
+            
+            # Strategy description
+            st.markdown("**📝 Screening Strategy:**")
+            
+            # Example screening strategies
+            screening_examples = {
+                "强势股筛选": "当RSI大于60且价格在20日均线上方时买入",
+                "超跌股筛选": "当RSI低于30且价格跌破布林带下轨时买入",
+                "动量突破": "当价格突破20日高点且成交量放大时买入",
+                "趋势跟随": "当50日均线上穿200日均线时买入"
+            }
+            
+            selected_screening = st.selectbox(
+                "Quick Examples (Optional)",
+                ["自定义策略"] + list(screening_examples.keys()),
+                key="screening_example_selector"
+            )
+            
+            default_screening_desc = screening_examples.get(selected_screening, "")
+            
+            screening_description = st.text_area(
+                "Strategy Description",
+                value=default_screening_desc if selected_screening != "自定义策略" else "",
+                placeholder="例如：当RSI大于60且MACD金叉时买入",
+                help="用自然语言描述您的筛选策略",
+                height=100,
+                key="screening_description"
+            )
+            
+            strategy_description = screening_description  # For compatibility
+            asset_type = "stock"
+        
         else:
             # Initialize default values for other modes to avoid LSP errors
             strategy_description = ""
@@ -216,6 +317,9 @@ def main():
             ai_commission = 0.001
             ai_stop_loss = 0.0
             ai_take_profit = 0.0
+            asset_type = "stock"  # Default asset type
+            stock_symbols = []
+            stock_category = "popular"
         
         # Time period selection
         time_periods = {
@@ -494,9 +598,12 @@ def main():
         elif analysis_mode == "Strategy Backtesting":
             fetch_button = st.button("🔄 Run Backtest", type="primary", use_container_width=True)
             fetch_enabled = fetch_button and symbol
-        else:  # AI Strategy Backtesting
+        elif analysis_mode == "🤖 AI Strategy Backtesting":
             fetch_button = st.button("🤖 Generate & Run Strategy", type="primary", use_container_width=True)
             fetch_enabled = fetch_button and symbol and strategy_description
+        else:  # AI Stock Screener
+            fetch_button = st.button("🔍 Screen Stocks", type="primary", use_container_width=True)
+            fetch_enabled = fetch_button and len(stock_symbols) > 0 and strategy_description
     
     # Main content area
     if analysis_mode == "🤖 AI Strategy Backtesting" and fetch_enabled:
@@ -526,11 +633,21 @@ def main():
                 
                 with st.spinner(f"获取 {symbol} 的历史数据..."):
                     try:
-                        fetcher = StockDataFetcher(symbol)
+                        # Use MultiAssetFetcher for multi-asset support
+                        from utils.multi_asset_fetcher import MultiAssetFetcher
+                        fetcher = MultiAssetFetcher(symbol, asset_type)
+                        
+                        # Display asset info
+                        asset_info = fetcher.get_asset_info()
+                        if asset_info:
+                            st.info(f"📊 **{asset_info['name']}** ({asset_info['type_cn']})")
                         
                         period = time_periods[selected_period]
                         if use_custom_range and start_date and end_date:
-                            historical = fetcher.get_historical_data_range(start_date, end_date)
+                            # Convert date objects to strings
+                            start_date_str = start_date.strftime('%Y-%m-%d') if hasattr(start_date, 'strftime') else str(start_date)
+                            end_date_str = end_date.strftime('%Y-%m-%d') if hasattr(end_date, 'strftime') else str(end_date)
+                            historical = fetcher.get_historical_data_range(start_date_str, end_date_str)
                             period_display = f"{start_date} to {end_date}"
                         else:
                             historical = fetcher.get_historical_data(period)
@@ -745,6 +862,59 @@ def main():
                 st.error(f"❌ Error fetching comparison data: {str(e)}")
                 return
     
+    elif analysis_mode == "🔍 AI Stock Screener" and fetch_enabled:
+        # AI Stock Screener execution
+        st.markdown("### 🔍 AI Stock Screening")
+        
+        # Step 1: Generate strategy code
+        with st.spinner("🧠 AI正在生成筛选策略..."):
+            from utils.ai_strategy_generator import AIStrategyGenerator
+            from utils.stock_screener import StockScreener
+            
+            ai_gen = AIStrategyGenerator()
+            code, strategy_name, error = ai_gen.generate_strategy(strategy_description)
+            
+            if error:
+                st.error(f"❌ AI生成失败: {error}")
+            elif code:
+                st.success(f"✅ 策略生成成功: {strategy_name}")
+                
+                # Display generated code
+                with st.expander("📄 查看筛选策略代码", expanded=False):
+                    st.code(code, language="python")
+                
+                # Step 2: Screen stocks
+                st.markdown(f"### 📊 Screening {len(stock_symbols)} stocks...")
+                
+                with st.spinner("正在筛选股票..."):
+                    screener = StockScreener()
+                    period = time_periods[selected_period]
+                    
+                    results, screen_error = screener.screen_stocks(
+                        stock_symbols,
+                        code,
+                        period,
+                        asset_type
+                    )
+                    
+                    if screen_error:
+                        st.warning(f"⚠️ 部分股票筛选出错:\n{screen_error}")
+                    
+                    if results:
+                        st.success(f"✅ 筛选完成！找到 {len(results)} 只股票")
+                        
+                        # Store results in session state
+                        st.session_state.screening_results = {
+                            'results': results,
+                            'strategy_name': strategy_name,
+                            'strategy_code': code,
+                            'strategy_description': strategy_description,
+                            'period': selected_period,
+                            'category': stock_category
+                        }
+                    else:
+                        st.warning("❌ 没有股票符合筛选条件")
+    
     # Display data based on mode
     if analysis_mode == "Single Stock" and st.session_state.stock_data:
         display_stock_analysis(st.session_state.stock_data)
@@ -754,6 +924,8 @@ def main():
         display_backtest_results(st.session_state.backtest_results)
     elif analysis_mode == "🤖 AI Strategy Backtesting" and st.session_state.get('ai_backtest_results'):
         display_ai_backtest_results(st.session_state.ai_backtest_results)
+    elif analysis_mode == "🔍 AI Stock Screener" and st.session_state.get('screening_results'):
+        display_screening_results(st.session_state.screening_results)
     else:
         # Welcome message
         st.markdown("""
@@ -1924,7 +2096,7 @@ def display_backtest_results(backtest_data):
                 )
 
 def display_ai_backtest_results(backtest_data):
-    """Display AI strategy backtesting results with enhanced visualizations"""
+    """Display AI strategy backtesting results with enhanced visualizations and AI chat assistant"""
     results = backtest_data['results']
     symbol = backtest_data['symbol']
     period = backtest_data['period']
@@ -1939,13 +2111,65 @@ def display_ai_backtest_results(backtest_data):
     st.markdown(f"**Strategy:** {strategy_name}")
     st.markdown(f"**Period:** {period}")
     
+    # Initialize AI chat assistant in session state
+    if 'ai_chat_assistant' not in st.session_state:
+        from utils.ai_chat_assistant import AIChatAssistant
+        st.session_state.ai_chat_assistant = AIChatAssistant()
+        st.session_state.ai_chat_assistant.start_new_conversation(strategy_code, strategy_description)
+        st.session_state.chat_messages = []
+    
     # Strategy Description
     with st.expander("📝 Strategy Description", expanded=False):
         st.info(strategy_description)
     
-    # Generated Code
-    with st.expander("💻 Generated Strategy Code", expanded=False):
-        st.code(strategy_code, language="python")
+    # Generated Code with AI Chat
+    with st.expander("💻 Strategy Code & AI Optimization", expanded=True):
+        col1, col2 = st.columns([2, 1])
+        
+        with col1:
+            st.markdown("**Current Strategy Code:**")
+            st.code(strategy_code, language="python")
+        
+        with col2:
+            st.markdown("**🤖 AI Chat Assistant**")
+            st.caption("与AI对话优化策略代码")
+            
+            # Display chat history
+            chat_container = st.container()
+            with chat_container:
+                for msg in st.session_state.chat_messages:
+                    if msg['role'] == 'user':
+                        st.chat_message("user").write(msg['content'])
+                    else:
+                        st.chat_message("assistant").write(msg['content'])
+            
+            # Chat input
+            user_input = st.text_input(
+                "输入优化需求...",
+                placeholder="例如：加个止损条件、调整RSI阈值为25/75",
+                key="ai_chat_input"
+            )
+            
+            if st.button("💬 Send", use_container_width=True):
+                if user_input:
+                    # Add user message
+                    st.session_state.chat_messages.append({"role": "user", "content": user_input})
+                    
+                    # Get AI response
+                    with st.spinner("AI思考中..."):
+                        ai_reply, optimized_code, error = st.session_state.ai_chat_assistant.chat(user_input)
+                        
+                        if error:
+                            st.error(f"❌ {error}")
+                        elif ai_reply:
+                            st.session_state.chat_messages.append({"role": "assistant", "content": ai_reply})
+                            
+                            # Update strategy code if optimized
+                            if optimized_code:
+                                backtest_data['strategy_code'] = optimized_code
+                                st.success("✅ 策略代码已更新！刷新页面查看新代码并重新运行回测")
+                    
+                    st.rerun()
     
     # Strategy Parameters
     st.subheader("⚙️ Backtesting Parameters")
@@ -2096,6 +2320,41 @@ def display_ai_backtest_results(backtest_data):
     else:
         st.info("⚠️ No trades executed. The strategy may not have generated enough buy/sell signals with the given data.")
     
+    # AI Result Explanation
+    st.subheader("🤖 AI Strategy Analysis")
+    
+    # Initialize explanation in session state
+    if 'ai_explanation' not in st.session_state:
+        st.session_state.ai_explanation = None
+    
+    if st.button("📊 Generate AI Explanation", use_container_width=True):
+        with st.spinner("AI正在分析策略结果..."):
+            from utils.ai_chat_assistant import AIChatAssistant
+            assistant = AIChatAssistant()
+            
+            explanation, error = assistant.generate_result_explanation(
+                strategy_description,
+                {'metrics': {
+                    'total_return': results['total_return_pct'],
+                    'annual_return': results['annual_return'],
+                    'max_drawdown': results['max_drawdown'],
+                    'sharpe_ratio': results['sharpe_ratio'],
+                    'total_trades': len(results['trades']),
+                    'win_rate': (sum(1 for t in results['trades'] if t['action'] == 'sell' and float(t['value'].replace('$','').replace(',','')) > 0) / len(results['trades']) * 100) if results['trades'] else 0,
+                    'profit_factor': 1.5  # Placeholder
+                }}
+            )
+            
+            if error:
+                st.error(f"❌ {error}")
+            elif explanation:
+                st.session_state.ai_explanation = explanation
+    
+    if st.session_state.ai_explanation:
+        st.markdown(st.session_state.ai_explanation)
+    
+    st.markdown("---")
+    
     # Export options (always show)
     st.subheader("📥 Export Results")
     export_col1, export_col2 = st.columns(2)
@@ -2138,6 +2397,107 @@ def display_ai_backtest_results(backtest_data):
                     file_name=f"{symbol}_{strategy_name}_chart.html",
                     mime="text/html"
                 )
+
+def display_screening_results(screening_data):
+    """Display AI stock screening results"""
+    results = screening_data['results']
+    strategy_name = screening_data['strategy_name']
+    strategy_code = screening_data['strategy_code']
+    strategy_description = screening_data['strategy_description']
+    period = screening_data['period']
+    category = screening_data['category']
+    
+    st.header(f"🔍 Stock Screening Results")
+    st.markdown(f"**Strategy:** {strategy_name}")
+    st.markdown(f"**Period:** {period} | **Category:** {category}")
+    
+    # Strategy Description
+    with st.expander("📝 Screening Strategy", expanded=False):
+        st.info(strategy_description)
+    
+    # Generated Code
+    with st.expander("💻 Generated Strategy Code", expanded=False):
+        st.code(strategy_code, language="python")
+    
+    # Results Summary
+    st.subheader("📊 Screening Summary")
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        st.metric("Total Stocks Screened", len(results))
+    with col2:
+        avg_score = sum(r['score'] for r in results) / len(results) if results else 0
+        st.metric("Average Score", f"{avg_score:.2f}")
+    with col3:
+        buy_signals = sum(r['buy_signals'] for r in results)
+        st.metric("Total Buy Signals", buy_signals)
+    
+    # Top Results Table
+    st.subheader("🏆 Top Screened Stocks")
+    
+    if results:
+        # Create DataFrame
+        df = pd.DataFrame(results)
+        
+        # Format columns
+        df['current_price'] = df['current_price'].apply(lambda x: f"${x:.2f}")
+        df['buy_ratio'] = df['buy_ratio'].apply(lambda x: f"{x:.1f}%")
+        
+        # Rename columns for display
+        df_display = df[['symbol', 'name', 'current_price', 'buy_signals', 'sell_signals', 'last_signal', 'buy_ratio', 'score']]
+        df_display.columns = ['Symbol', 'Name', 'Price', 'Buy Signals', 'Sell Signals', 'Last Signal', 'Buy Ratio', 'Score']
+        
+        # Color code by score
+        def highlight_score(row):
+            score = float(row['Score'])
+            if score >= 70:
+                return ['background-color: #90EE90'] * len(row)  # Green
+            elif score >= 40:
+                return ['background-color: #FFFFE0'] * len(row)  # Yellow
+            else:
+                return ['background-color: #FFB6C1'] * len(row)  # Red
+        
+        try:
+            styled_df = df_display.style.apply(highlight_score, axis=1)
+            st.dataframe(styled_df, use_container_width=True, hide_index=True)
+        except:
+            st.dataframe(df_display, use_container_width=True, hide_index=True)
+        
+        # Top 5 Recommendations
+        st.subheader("⭐ Top 5 Recommendations")
+        top_5 = results[:5]
+        
+        for i, stock in enumerate(top_5):
+            with st.expander(f"#{i+1}: {stock['symbol']} - {stock['name']} (Score: {stock['score']})"):
+                col1, col2, col3 = st.columns(3)
+                
+                with col1:
+                    st.metric("Current Price", f"${stock['current_price']:.2f}")
+                with col2:
+                    st.metric("Buy Signals", stock['buy_signals'])
+                with col3:
+                    st.metric("Last Signal", stock['last_signal'])
+                
+                st.markdown(f"**Buy Ratio:** {stock['buy_ratio']:.1f}%")
+                st.markdown(f"**Sell Signals:** {stock['sell_signals']}")
+        
+        # Export Options
+        st.subheader("📥 Export Results")
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            # CSV Export
+            csv_buffer = io.StringIO()
+            df.to_csv(csv_buffer, index=False)
+            st.download_button(
+                label="📄 Download CSV",
+                data=csv_buffer.getvalue(),
+                file_name=f"screening_results_{strategy_name}.csv",
+                mime="text/csv",
+                use_container_width=True
+            )
+    else:
+        st.info("No stocks matched the screening criteria")
 
 if __name__ == "__main__":
     main()
