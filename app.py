@@ -672,6 +672,11 @@ def main():
                     fetch_button = st.button("🤖 Generate & Run Strategy", type="primary", use_container_width=True)
                     fetch_enabled = fetch_button and symbol and strategy_description
                 else:  # Multi-Stock Screening
+                    # Debug information
+                    st.write(f"Debug - stock_symbols length: {len(stock_symbols)}")
+                    st.write(f"Debug - strategy_description: {bool(strategy_description)}")
+                    st.write(f"Debug - stock_symbols: {stock_symbols[:3] if len(stock_symbols) > 0 else 'empty'}")
+                    
                     fetch_button = st.button("🔍 Screen Stocks", type="primary", use_container_width=True)
                     fetch_enabled = fetch_button and len(stock_symbols) > 0 and strategy_description
             else:
