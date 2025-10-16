@@ -15,7 +15,7 @@ def create_stock_chart(data, symbol, period, include_ma=True):
         row_width=[0.7, 0.3]
     )
     
-    # Add candlestick chart
+    # Add candlestick chart - 科技风配色
     fig.add_trace(
         go.Candlestick(
             x=data['Date'],
@@ -24,8 +24,8 @@ def create_stock_chart(data, symbol, period, include_ma=True):
             low=data['Low'],
             close=data['Close'],
             name=f'{symbol} Price',
-            increasing_line_color='#00ff00',
-            decreasing_line_color='#ff0000'
+            increasing_line_color='#00FFB3',  # 霓虹绿
+            decreasing_line_color='#FF006E'   # 霓虹粉红
         ),
         row=1, col=1
     )
@@ -39,7 +39,7 @@ def create_stock_chart(data, symbol, period, include_ma=True):
                     x=data['Date'],
                     y=data['MA20'],
                     name='MA 20',
-                    line=dict(color='blue', width=1),
+                    line=dict(color='#00D9FF', width=2),  # 霓虹蓝
                     opacity=0.7
                 ),
                 row=1, col=1
@@ -52,14 +52,14 @@ def create_stock_chart(data, symbol, period, include_ma=True):
                     x=data['Date'],
                     y=data['MA50'],
                     name='MA 50',
-                    line=dict(color='orange', width=1),
+                    line=dict(color='#FFB800', width=2),  # 科技橙
                     opacity=0.7
                 ),
                 row=1, col=1
             )
     
-    # Add volume bar chart
-    colors = ['red' if close < open else 'green' 
+    # Add volume bar chart - 科技风配色
+    colors = ['#FF006E' if close < open else '#00FFB3' 
               for close, open in zip(data['Close'], data['Open'])]
     
     fig.add_trace(
@@ -73,15 +73,19 @@ def create_stock_chart(data, symbol, period, include_ma=True):
         row=2, col=1
     )
     
-    # Update layout
+    # Update layout - 深色科技主题
     fig.update_layout(
         title=f'{symbol} Stock Analysis - {period}',
         xaxis_title='Date',
         yaxis_title='Price ($)',
-        template='plotly_white',
+        template='plotly_dark',
         showlegend=True,
         height=700,
-        xaxis_rangeslider_visible=False
+        xaxis_rangeslider_visible=False,
+        paper_bgcolor='rgba(10, 14, 39, 0.8)',
+        plot_bgcolor='rgba(20, 27, 61, 0.5)',
+        font=dict(color='#E8F1FF'),
+        title_font=dict(size=20, color='#00D9FF')
     )
     
     # Update y-axis for volume
@@ -118,7 +122,7 @@ def create_price_chart(data, symbol, chart_type='line'):
                 y=data['Close'],
                 mode='lines',
                 name=f'{symbol} Close Price',
-                line=dict(color='blue', width=2)
+                line=dict(color='#00D9FF', width=2)  # 霓虹蓝
             )
         )
     
@@ -126,9 +130,13 @@ def create_price_chart(data, symbol, chart_type='line'):
         title=f'{symbol} Price Chart',
         xaxis_title='Date',
         yaxis_title='Price ($)',
-        template='plotly_white',
+        template='plotly_dark',
         showlegend=True,
-        height=500
+        height=500,
+        paper_bgcolor='rgba(10, 14, 39, 0.8)',
+        plot_bgcolor='rgba(20, 27, 61, 0.5)',
+        font=dict(color='#E8F1FF'),
+        title_font=dict(size=20, color='#00D9FF')
     )
     
     return fig
@@ -136,7 +144,7 @@ def create_price_chart(data, symbol, chart_type='line'):
 def create_volume_chart(data, symbol):
     """Create a volume chart"""
     
-    colors = ['red' if close < open else 'green' 
+    colors = ['#FF006E' if close < open else '#00FFB3' 
               for close, open in zip(data['Close'], data['Open'])]
     
     fig = go.Figure()
@@ -155,8 +163,12 @@ def create_volume_chart(data, symbol):
         title=f'{symbol} Trading Volume',
         xaxis_title='Date',
         yaxis_title='Volume',
-        template='plotly_white',
-        height=400
+        template='plotly_dark',
+        height=400,
+        paper_bgcolor='rgba(10, 14, 39, 0.8)',
+        plot_bgcolor='rgba(20, 27, 61, 0.5)',
+        font=dict(color='#E8F1FF'),
+        title_font=dict(size=20, color='#00D9FF')
     )
     
     return fig
@@ -192,7 +204,11 @@ def create_returns_chart(data, symbol):
         title=f'{symbol} Daily Returns',
         xaxis_title='Date',
         yaxis_title='Returns (%)',
-        template='plotly_white',
+        template='plotly_dark',
+        paper_bgcolor='rgba(10, 14, 39, 0.8)',
+        plot_bgcolor='rgba(20, 27, 61, 0.5)',
+        font=dict(color='#E8F1FF'),
+        title_font=dict(size=20, color='#00D9FF'),
         height=400
     )
     
@@ -672,7 +688,11 @@ def create_technical_chart(data, symbol, indicators):
     
     fig.update_layout(
         title=f'{symbol} Technical Analysis',
-        template='plotly_white',
+        template='plotly_dark',
+        paper_bgcolor='rgba(10, 14, 39, 0.8)',
+        plot_bgcolor='rgba(20, 27, 61, 0.5)',
+        font=dict(color='#E8F1FF'),
+        title_font=dict(size=20, color='#00D9FF'),
         height=800,
         showlegend=True,
         xaxis_rangeslider_visible=False
