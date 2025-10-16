@@ -4,4 +4,12 @@ address = "0.0.0.0"
 port = 5000
 
 [theme]
-base = "light"
+# Deep Quant AI - 科技风深色主题
+primaryColor = "#00D9FF"  # 霓虹蓝 - 主要强调色
+backgroundColor = "#0A0E27"  # 深空蓝 - 主背景
+secondaryBackgroundColor = "#141B3D"  # 次级深蓝 - 侧边栏和卡片
+textColor = "#E8F1FF"  # 浅蓝白 - 文字颜色
+font = "sans serif"
+
+[browser]
+gatherUsageStats = false
