@@ -378,18 +378,7 @@ def main():
                             key="screening_take_profit"
                         ) / 100
         
-        else:
-            # Initialize default values for other modes to avoid LSP errors
-            strategy_description = ""
-            ai_initial_capital = 100000
-            ai_commission = 0.001
-            ai_stop_loss = 0.0
-            ai_take_profit = 0.0
-            asset_type = "stock"  # Default asset type
-            stock_symbols = []
-            stock_category = "popular"
-        
-        # Time period selection
+        # Time period selection (for Strategy Backtesting)
         time_periods = {
             "1 Day": "1d",
             "1 Week": "5d", 
@@ -672,11 +661,6 @@ def main():
                     fetch_button = st.button("🤖 Generate & Run Strategy", type="primary", use_container_width=True)
                     fetch_enabled = fetch_button and symbol and strategy_description
                 else:  # Multi-Stock Screening
-                    # Debug information
-                    st.write(f"Debug - stock_symbols length: {len(stock_symbols)}")
-                    st.write(f"Debug - strategy_description: {bool(strategy_description)}")
-                    st.write(f"Debug - stock_symbols: {stock_symbols[:3] if len(stock_symbols) > 0 else 'empty'}")
-                    
                     fetch_button = st.button("🔍 Screen Stocks", type="primary", use_container_width=True)
                     fetch_enabled = fetch_button and len(stock_symbols) > 0 and strategy_description
             else:
