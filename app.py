@@ -15,187 +15,11 @@ from utils.news_sentiment import create_news_sentiment_ui, create_market_events_
 
 # Page configuration
 st.set_page_config(
-    page_title="Deep Quant AI - 智能量化分析平台",
-    page_icon="🚀",
+    page_title="Deep Quant AI - Stock Analysis Platform",
+    page_icon="📈",
     layout="wide",
     initial_sidebar_state="expanded"
 )
-
-# 科技风自定义CSS样式
-st.markdown("""
-<style>
-    /* 主容器渐变背景 */
-    .main {
-        background: linear-gradient(135deg, #0A0E27 0%, #141B3D 50%, #0A0E27 100%);
-    }
-    
-    /* 标题样式 - 霓虹渐变效果 */
-    .main h1 {
-        background: linear-gradient(90deg, #00D9FF 0%, #00FFB3 50%, #00D9FF 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        font-weight: 800;
-        letter-spacing: 2px;
-        text-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
-        animation: glow 2s ease-in-out infinite alternate;
-    }
-    
-    @keyframes glow {
-        from {
-            filter: drop-shadow(0 0 10px rgba(0, 217, 255, 0.4));
-        }
-        to {
-            filter: drop-shadow(0 0 20px rgba(0, 217, 255, 0.8));
-        }
-    }
-    
-    /* 副标题样式 */
-    .main h2, .main h3 {
-        color: #00D9FF;
-        font-weight: 600;
-        letter-spacing: 1px;
-    }
-    
-    /* 侧边栏样式 */
-    [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #141B3D 0%, #0F1429 100%);
-        border-right: 1px solid rgba(0, 217, 255, 0.2);
-    }
-    
-    /* 卡片和容器样式 */
-    .stMetric, .stAlert, .stInfo, .stSuccess, .stWarning, .stError {
-        background: rgba(20, 27, 61, 0.6);
-        border: 1px solid rgba(0, 217, 255, 0.3);
-        border-radius: 12px;
-        padding: 15px;
-        backdrop-filter: blur(10px);
-        box-shadow: 0 4px 15px rgba(0, 217, 255, 0.1);
-    }
-    
-    /* 按钮样式 - 霓虹效果 */
-    .stButton > button {
-        background: linear-gradient(135deg, #00D9FF 0%, #0099CC 100%);
-        color: #0A0E27;
-        font-weight: 600;
-        border: none;
-        border-radius: 8px;
-        padding: 10px 25px;
-        transition: all 0.3s ease;
-        box-shadow: 0 4px 15px rgba(0, 217, 255, 0.3);
-    }
-    
-    .stButton > button:hover {
-        background: linear-gradient(135deg, #00FFB3 0%, #00D9FF 100%);
-        box-shadow: 0 6px 25px rgba(0, 217, 255, 0.5);
-        transform: translateY(-2px);
-    }
-    
-    /* 输入框样式 */
-    .stTextInput > div > div > input,
-    .stTextArea > div > div > textarea,
-    .stSelectbox > div > div > select,
-    .stNumberInput > div > div > input {
-        background: rgba(20, 27, 61, 0.8);
-        border: 1px solid rgba(0, 217, 255, 0.3);
-        border-radius: 8px;
-        color: #E8F1FF;
-        transition: all 0.3s ease;
-    }
-    
-    .stTextInput > div > div > input:focus,
-    .stTextArea > div > div > textarea:focus,
-    .stSelectbox > div > div > select:focus,
-    .stNumberInput > div > div > input:focus {
-        border-color: #00D9FF;
-        box-shadow: 0 0 15px rgba(0, 217, 255, 0.3);
-    }
-    
-    /* 标签页样式 */
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 8px;
-        background: rgba(20, 27, 61, 0.5);
-        border-radius: 10px;
-        padding: 5px;
-    }
-    
-    .stTabs [data-baseweb="tab"] {
-        background: transparent;
-        border-radius: 8px;
-        color: #8B9DC3;
-        font-weight: 500;
-        transition: all 0.3s ease;
-    }
-    
-    .stTabs [aria-selected="true"] {
-        background: linear-gradient(135deg, #00D9FF 0%, #0099CC 100%);
-        color: #0A0E27;
-        box-shadow: 0 4px 12px rgba(0, 217, 255, 0.4);
-    }
-    
-    /* 展开器样式 */
-    .streamlit-expanderHeader {
-        background: rgba(20, 27, 61, 0.6);
-        border: 1px solid rgba(0, 217, 255, 0.2);
-        border-radius: 10px;
-        color: #00D9FF;
-        font-weight: 600;
-    }
-    
-    /* 数据表格样式 */
-    .stDataFrame {
-        border: 1px solid rgba(0, 217, 255, 0.3);
-        border-radius: 10px;
-        overflow: hidden;
-    }
-    
-    /* 进度条样式 */
-    .stProgress > div > div > div > div {
-        background: linear-gradient(90deg, #00D9FF 0%, #00FFB3 100%);
-    }
-    
-    /* 分隔线样式 */
-    hr {
-        border: none;
-        height: 1px;
-        background: linear-gradient(90deg, transparent 0%, #00D9FF 50%, transparent 100%);
-        margin: 2rem 0;
-    }
-    
-    /* 滚动条样式 */
-    ::-webkit-scrollbar {
-        width: 10px;
-        height: 10px;
-    }
-    
-    ::-webkit-scrollbar-track {
-        background: #141B3D;
-    }
-    
-    ::-webkit-scrollbar-thumb {
-        background: linear-gradient(180deg, #00D9FF 0%, #0099CC 100%);
-        border-radius: 5px;
-    }
-    
-    ::-webkit-scrollbar-thumb:hover {
-        background: #00FFB3;
-    }
-    
-    /* Metric 数值样式增强 */
-    [data-testid="stMetricValue"] {
-        color: #00D9FF;
-        font-size: 2rem;
-        font-weight: 700;
-    }
-    
-    /* 图表容器样式 */
-    .js-plotly-plot {
-        border-radius: 12px;
-        overflow: hidden;
-        box-shadow: 0 8px 25px rgba(0, 217, 255, 0.15);
-    }
-</style>
-""", unsafe_allow_html=True)
 
 # Initialize session state
 if 'stock_data' not in st.session_state:
@@ -219,31 +43,12 @@ def main():
         # Clear the pending load
         del st.session_state.pending_config_load
     
-    # 品牌标题 - 带科技感副标题
-    st.markdown("""
-        <div style="text-align: center; margin-bottom: 2rem;">
-            <h1 style="margin-bottom: 0.5rem;">🚀 Deep Quant AI</h1>
-            <p style="color: #8B9DC3; font-size: 1.1rem; letter-spacing: 3px; font-weight: 300;">
-                INTELLIGENT QUANTITATIVE ANALYSIS PLATFORM
-            </p>
-            <p style="color: #00D9FF; font-size: 0.9rem; margin-top: 0.5rem;">
-                实时数据 • AI策略 • 专业回测 • 智能分析
-            </p>
-        </div>
-    """, unsafe_allow_html=True)
+    st.title("📈 Deep Quant AI - Stock Analysis Platform")
     st.markdown("---")
     
     # Sidebar for controls
     with st.sidebar:
-        st.markdown("""
-            <div style="text-align: center; padding: 1rem 0; margin-bottom: 1rem; 
-                        border-bottom: 2px solid rgba(0, 217, 255, 0.3);">
-                <h2 style="margin: 0; font-size: 1.3rem;">⚙️ 控制面板</h2>
-                <p style="color: #8B9DC3; font-size: 0.8rem; margin-top: 0.3rem; letter-spacing: 1px;">
-                    CONTROL PANEL
-                </p>
-            </div>
-        """, unsafe_allow_html=True)
+        st.header("📊 Control Panel")
         
         # Analysis mode selection
         analysis_mode = st.radio(

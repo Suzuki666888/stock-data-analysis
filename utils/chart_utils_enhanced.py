@@ -115,8 +115,8 @@ def create_dynamic_technical_chart(data, symbol, indicators, indicators_config, 
                 low=data['Low'],
                 close=data['Close'],
                 name=f'{symbol} Price',
-                increasing_line_color='#00FFB3',  # 霓虹绿
-                decreasing_line_color='#FF006E'   # 霓虹粉红
+                increasing_line_color='#00ff00',
+                decreasing_line_color='#ff0000'
             ),
             row=current_row, col=1
         )
@@ -165,7 +165,7 @@ def create_dynamic_technical_chart(data, symbol, indicators, indicators_config, 
                     x=data['Date'],
                     y=indicators['SMA_20'],
                     name='SMA 20',
-                    line=dict(color='#00D9FF', width=2),  # 霓虹蓝
+                    line=dict(color='blue', width=2),
                     opacity=0.8
                 ),
                 row=current_row, col=1
@@ -177,7 +177,7 @@ def create_dynamic_technical_chart(data, symbol, indicators, indicators_config, 
                     x=data['Date'],
                     y=indicators['SMA_50'],
                     name='SMA 50',
-                    line=dict(color='#FFB800', width=2),  # 科技橙
+                    line=dict(color='orange', width=2),
                     opacity=0.8
                 ),
                 row=current_row, col=1
@@ -264,7 +264,7 @@ def create_dynamic_technical_chart(data, symbol, indicators, indicators_config, 
     
     # Add volume panel if requested
     if show_volume:
-        colors = ['#FF006E' if close < open else '#00FFB3' 
+        colors = ['red' if close < open else 'green' 
                  for close, open in zip(data['Close'], data['Open'])]
         
         fig.add_trace(
@@ -310,7 +310,7 @@ def create_dynamic_technical_chart(data, symbol, indicators, indicators_config, 
                 x=data['Date'],
                 y=indicators['RSI'],
                 name='RSI',
-                line=dict(color='#B24BF3', width=2)  # 科技紫
+                line=dict(color='purple', width=2)
             ),
             row=current_row, col=1
         )
@@ -393,17 +393,13 @@ def create_dynamic_technical_chart(data, symbol, indicators, indicators_config, 
         fig.add_trace(go.Scatter(x=data['Date'], y=indicators['ATR'], name='ATR', line=dict(color='purple', width=2), fill='tozeroy'), row=current_row, col=1)
         current_row += 1
     
-    # Update layout - 深色科技主题
+    # Update layout
     fig.update_layout(
         title=f'{symbol} Technical Analysis',
-        template='plotly_dark',
+        template='plotly_white',
         showlegend=True,
         height=200 + (num_panels * 200),  # Dynamic height based on panels
-        xaxis_rangeslider_visible=False,
-        paper_bgcolor='rgba(10, 14, 39, 0.8)',
-        plot_bgcolor='rgba(20, 27, 61, 0.5)',
-        font=dict(color='#E8F1FF'),
-        title_font=dict(size=20, color='#00D9FF')
+        xaxis_rangeslider_visible=False
     )
     
     # Update y-axis labels for specific panels
