@@ -162,7 +162,7 @@ def main():
                     asset_type = st.selectbox(
                         "Select Asset Type",
                         ["stock", "etf", "fund", "index"],
-                        format_func=lambda x: {"stock": "📈 Stock (股票)", "etf": "📊 ETF", "fund": "💼 Fund (基金)", "index": "📉 Index (指数)"}.get(x, x),
+                        format_func=lambda x: {"stock": "📈 Stock", "etf": "📊 ETF", "fund": "💼 Fund", "index": "📉 Index"}.get(x, x),
                         help="Choose the type of asset to analyze",
                         key="ai_asset_type"
                     )
@@ -171,14 +171,14 @@ def main():
                     popular_assets = MultiAssetFetcher.get_popular_assets()
                     selected_popular = st.selectbox(
                         "Popular Assets (Optional)",
-                        ["自定义"] + popular_assets.get(asset_type, []),
+                        ["Custom"] + popular_assets.get(asset_type, []),
                         help="Choose from popular assets or enter custom symbol below",
                         key="ai_popular_asset"
                     )
                     
                     # Extract symbol from popular selection
                     default_symbol = ""
-                    if selected_popular != "自定义":
+                    if selected_popular != "Custom":
                         default_symbol = selected_popular.split(" - ")[0] if " - " in selected_popular else selected_popular
                     
                     # Stock symbol input
@@ -202,7 +202,7 @@ def main():
                     # Callback function for Quick Examples selection
                     def update_strategy_text():
                         selected = st.session_state.ai_example_selector
-                        if selected != "自定义策略":
+                        if selected != "Custom Strategy":
                             st.session_state.ai_strategy_description = example_strategies[selected]
                         else:
                             st.session_state.ai_strategy_description = ""
@@ -213,7 +213,7 @@ def main():
                     
                     selected_example = st.selectbox(
                         "Quick Examples (Optional)",
-                        ["自定义策略"] + list(example_strategies.keys()),
+                        ["Custom Strategy"] + list(example_strategies.keys()),
                         key="ai_example_selector",
                         on_change=update_strategy_text,
                         help="Choose from common strategies or write your own"
@@ -221,8 +221,8 @@ def main():
                     
                     strategy_description = st.text_area(
                         "Strategy Description",
-                        placeholder="例如：当RSI低于30时买入，高于70时卖出\n或：当5日均线上穿20日均线时买入，下穿时卖出",
-                        help="用自然语言描述您的交易策略",
+                        placeholder="Example: Buy when RSI is below 30, sell when above 70\nOr: Buy when 5-day MA crosses above 20-day MA",
+                        help="Describe your trading strategy in natural language",
                         height=100,
                         key="ai_strategy_description"
                     )
@@ -311,15 +311,15 @@ def main():
                     
                     # Example screening strategies
                     screening_examples = {
-                        "强势股筛选": "当RSI大于60且价格在20日均线上方时买入",
-                        "超跌股筛选": "当RSI低于30且价格跌破布林带下轨时买入",
-                        "动量突破": "当价格突破20日高点且成交量放大时买入",
-                        "趋势跟随": "当50日均线上穿200日均线时买入"
+                        "Strong Stocks Filter": "Buy when RSI > 60 and price above 20-day MA",
+                        "Oversold Stocks Filter": "Buy when RSI < 30 and price breaks below lower Bollinger Band",
+                        "Momentum Breakout": "Buy when price breaks 20-day high with volume increase",
+                        "Trend Following": "Buy when 50-day MA crosses above 200-day MA"
                     }
                     
                     selected_screening = st.selectbox(
                         "Quick Examples (Optional)",
-                        ["自定义策略"] + list(screening_examples.keys()),
+                        ["Custom Strategy"] + list(screening_examples.keys()),
                         key="screening_example_selector"
                     )
                     
@@ -327,9 +327,9 @@ def main():
                     
                     screening_description = st.text_area(
                         "Strategy Description",
-                        value=default_screening_desc if selected_screening != "自定义策略" else "",
-                        placeholder="例如：当RSI大于60且MACD金叉时买入",
-                        help="用自然语言描述您的筛选策略",
+                        value=default_screening_desc if selected_screening != "Custom Strategy" else "",
+                        placeholder="Example: Buy when RSI > 60 and MACD golden cross",
+                        help="Describe your screening strategy in natural language",
                         height=100,
                         key="screening_description"
                     )
@@ -452,43 +452,43 @@ def main():
             st.markdown("**Indicator Categories:**")
             
             # Trend Indicators
-            with st.expander("📈 趋势类指标 (Trend Indicators)", expanded=True):
+            with st.expander("📈 Trend Indicators", expanded=True):
                 col1, col2 = st.columns(2)
                 with col1:
                     show_ma = st.checkbox(
-                        "MA (移动平均)", 
+                        "MA (Moving Average)", 
                         value=st.session_state.get('checkbox_ma', False),
                         key="checkbox_ma",
                         help="Simple Moving Average"
                     )
                     show_bollinger = st.checkbox(
-                        "BOLL (布林带)", 
+                        "BOLL (Bollinger Bands)", 
                         value=st.session_state.get('checkbox_bollinger', False),
                         key="checkbox_bollinger",
                         help="Bollinger Bands"
                     )
                     show_adx = st.checkbox(
-                        "DMI/ADX (动向指标)", 
+                        "DMI/ADX (Directional Movement)", 
                         value=st.session_state.get('checkbox_adx', False),
                         key="checkbox_adx",
                         help="Directional Movement Index"
                     )
                 with col2:
                     show_sar = st.checkbox(
-                        "SAR (抛物线)", 
+                        "SAR (Parabolic SAR)", 
                         value=st.session_state.get('checkbox_sar', False),
                         key="checkbox_sar",
                         help="Parabolic SAR"
                     )
                     show_ichimoku = st.checkbox(
-                        "Ichimoku (一目均衡表)", 
+                        "Ichimoku (Cloud)", 
                         value=st.session_state.get('checkbox_ichimoku', False),
                         key="checkbox_ichimoku",
                         help="Ichimoku Cloud"
                     )
             
             # Momentum Indicators
-            with st.expander("⚡ 动量类指标 (Momentum Indicators)"):
+            with st.expander("⚡ Momentum Indicators"):
                 col1, col2 = st.columns(2)
                 with col1:
                     show_macd = st.checkbox(
@@ -502,79 +502,79 @@ def main():
                         key="checkbox_rsi"
                     )
                     show_kdj = st.checkbox(
-                        "KDJ (随机指标)", 
+                        "KDJ (Stochastic)", 
                         value=st.session_state.get('checkbox_kdj', False),
                         key="checkbox_kdj",
                         help="Stochastic Oscillator"
                     )
                     show_cci = st.checkbox(
-                        "CCI (顺势指标)", 
+                        "CCI (Commodity Channel)", 
                         value=st.session_state.get('checkbox_cci', False),
                         key="checkbox_cci",
                         help="Commodity Channel Index"
                     )
                 with col2:
                     show_roc = st.checkbox(
-                        "ROC (变动率)", 
+                        "ROC (Rate of Change)", 
                         value=st.session_state.get('checkbox_roc', False),
                         key="checkbox_roc",
                         help="Rate of Change"
                     )
                     show_mtm = st.checkbox(
-                        "MTM (动量)", 
+                        "MTM (Momentum)", 
                         value=st.session_state.get('checkbox_mtm', False),
                         key="checkbox_mtm",
                         help="Momentum"
                     )
                     show_williams = st.checkbox(
-                        "Williams %R (威廉指标)", 
+                        "Williams %R", 
                         value=st.session_state.get('checkbox_williams', False),
                         key="checkbox_williams"
                     )
             
             # Volume Indicators
-            with st.expander("📊 成交量类指标 (Volume Indicators)"):
+            with st.expander("📊 Volume Indicators"):
                 col1, col2 = st.columns(2)
                 with col1:
                     show_obv = st.checkbox(
-                        "OBV (能量潮)", 
+                        "OBV (On-Balance Volume)", 
                         value=st.session_state.get('checkbox_obv', False),
                         key="checkbox_obv",
                         help="On Balance Volume"
                     )
                     show_mfi = st.checkbox(
-                        "MFI (资金流量)", 
+                        "MFI (Money Flow Index)", 
                         value=st.session_state.get('checkbox_mfi', False),
                         key="checkbox_mfi",
                         help="Money Flow Index"
                     )
                 with col2:
                     show_vpt = st.checkbox(
-                        "VPT (量价趋势)", 
+                        "VPT (Volume Price Trend)", 
                         value=st.session_state.get('checkbox_vpt', False),
                         key="checkbox_vpt",
                         help="Volume Price Trend"
                     )
                     show_vr = st.checkbox(
-                        "VR (成交量比率)", 
+                        "VR (Volume Ratio)", 
                         value=st.session_state.get('checkbox_vr', False),
                         key="checkbox_vr",
                         help="Volume Ratio"
                     )
             
             # Volatility & Special Indicators
-            with st.expander("🌊 波动率 & 特殊指标 (Volatility & Special)"):
+            with st.expander("🌊 Volatility & Special Indicators"):
                 col1, col2 = st.columns(2)
                 with col1:
                     show_atr = st.checkbox(
-                        "ATR (真实波幅)", 
+                        "ATR (Average True Range)", 
                         value=st.session_state.get('checkbox_atr', False),
                         key="checkbox_atr",
                         help="Average True Range"
                     )
                 with col2:
                     show_fibonacci = st.checkbox(
-                        "Fibonacci (斐波那契回调)", 
+                        "Fibonacci (Retracement)", 
                         value=st.session_state.get('checkbox_fibonacci', False),
                         key="checkbox_fibonacci",
                         help="Fibonacci Retracement Levels"
@@ -674,7 +674,7 @@ def main():
         # Step 1: Generate strategy code using AI
         st.markdown("### 🤖 AI Strategy Generation")
         
-        with st.spinner("🧠 AI正在分析您的策略描述并生成代码..."):
+        with st.spinner("🧠 AI is analyzing your strategy description and generating code..."):
             from utils.ai_strategy_generator import AIStrategyGenerator
             from utils.strategy_executor import StrategyExecutor
             
@@ -682,18 +682,18 @@ def main():
             code, strategy_name, error = ai_gen.generate_strategy(strategy_description)
             
             if error:
-                st.error(f"❌ AI生成失败: {error}")
+                st.error(f"❌ AI generation failed: {error}")
             elif code:
-                st.success(f"✅ 策略代码生成成功: {strategy_name}")
+                st.success(f"✅ Strategy code generated successfully: {strategy_name}")
                 
                 # Display generated code
-                with st.expander("📄 查看生成的策略代码", expanded=True):
+                with st.expander("📄 View Generated Strategy Code", expanded=True):
                     st.code(code, language="python")
                 
                 # Step 2: Fetch stock data
                 st.markdown("### 📊 Fetching Stock Data")
                 
-                with st.spinner(f"获取 {symbol} 的历史数据..."):
+                with st.spinner(f"Fetching historical data for {symbol}..."):
                     try:
                         # Use MultiAssetFetcher for multi-asset support
                         from utils.multi_asset_fetcher import MultiAssetFetcher
@@ -716,12 +716,12 @@ def main():
                             period_display = selected_period
                         
                         if historical is not None and not historical.empty:
-                            st.success(f"✅ 获取了 {len(historical)} 天的数据")
+                            st.success(f"✅ Fetched {len(historical)} days of data")
                             
                             # Step 3: Execute strategy
                             st.markdown("### ⚙️ Strategy Execution")
                             
-                            with st.spinner("执行策略并生成交易信号..."):
+                            with st.spinner("Executing strategy and generating trading signals..."):
                                 executor = StrategyExecutor()
                                 
                                 # Prepare data for strategy execution (set Date as index)
@@ -732,16 +732,16 @@ def main():
                                 signals, exec_error = executor.execute_strategy(code, historical_for_strategy)
                                 
                                 if exec_error:
-                                    st.error(f"❌ 策略执行失败: {exec_error}")
+                                    st.error(f"❌ Strategy execution failed: {exec_error}")
                                 elif signals is not None:
                                     num_buy_signals = len(signals[signals == 1])
                                     num_sell_signals = len(signals[signals == -1])
-                                    st.success(f"✅ 策略执行成功，生成了 {num_buy_signals} 个买入信号和 {num_sell_signals} 个卖出信号")
+                                    st.success(f"✅ Strategy executed successfully, generated {num_buy_signals} buy signals and {num_sell_signals} sell signals")
                                     
                                     # Step 4: Run backtest
                                     st.markdown("### 📈 Backtesting Results")
                                     
-                                    with st.spinner("运行回测..."):
+                                    with st.spinner("Running backtest..."):
                                         # Convert stop_loss and take_profit
                                         stop_loss_val = ai_stop_loss if ai_stop_loss > 0 else None
                                         take_profit_val = ai_take_profit if ai_take_profit > 0 else None
@@ -773,12 +773,12 @@ def main():
                                             }
                                         }
                                         
-                                        st.success("✅ 回测完成！")
+                                        st.success("✅ Backtest completed!")
                         else:
-                            st.error(f"❌ 无法获取 {symbol} 的数据")
+                            st.error(f"❌ Unable to fetch data for {symbol}")
                     
                     except Exception as e:
-                        st.error(f"❌ 错误: {str(e)}")
+                        st.error(f"❌ Error: {str(e)}")
     
     elif analysis_mode == "Strategy Backtesting" and strategy_type == "SMA Strategy" and fetch_enabled:
         st.session_state.selected_symbol = symbol
@@ -929,7 +929,7 @@ def main():
         st.markdown("### 🔍 AI Multi-Stock Screening")
         
         # Step 1: Generate strategy code
-        with st.spinner("🧠 AI正在生成筛选策略..."):
+        with st.spinner("🧠 AI is generating screening strategy..."):
             from utils.ai_strategy_generator import AIStrategyGenerator
             from utils.stock_screener import StockScreener
             
@@ -937,18 +937,18 @@ def main():
             code, strategy_name, error = ai_gen.generate_strategy(strategy_description)
             
             if error:
-                st.error(f"❌ AI生成失败: {error}")
+                st.error(f"❌ AI generation failed: {error}")
             elif code:
-                st.success(f"✅ 策略生成成功: {strategy_name}")
+                st.success(f"✅ Strategy generated successfully: {strategy_name}")
                 
                 # Display generated code
-                with st.expander("📄 查看筛选策略代码", expanded=False):
+                with st.expander("📄 View Screening Strategy Code", expanded=False):
                     st.code(code, language="python")
                 
                 # Step 2: Screen stocks
                 st.markdown(f"### 📊 Screening {len(stock_symbols)} stocks...")
                 
-                with st.spinner("正在筛选股票..."):
+                with st.spinner("Screening stocks..."):
                     screener = StockScreener()
                     period = time_periods[selected_period]
                     
@@ -960,10 +960,10 @@ def main():
                     )
                     
                     if screen_error:
-                        st.warning(f"⚠️ 部分股票筛选出错:\n{screen_error}")
+                        st.warning(f"⚠️ Some stocks screening failed:\n{screen_error}")
                     
                     if results:
-                        st.success(f"✅ 筛选完成！找到 {len(results)} 只股票")
+                        st.success(f"✅ Screening completed! Found {len(results)} stocks")
                         
                         # Store results in session state
                         st.session_state.screening_results = {
@@ -975,7 +975,7 @@ def main():
                             'category': stock_category
                         }
                     else:
-                        st.warning("❌ 没有股票符合筛选条件")
+                        st.warning("❌ No stocks match the screening criteria")
     
     # Display data based on mode
     if analysis_mode == "Single Stock" and st.session_state.stock_data:
@@ -1411,7 +1411,7 @@ def display_stock_analysis(stock_data):
             if st.button("📄 PPT", help="Download PowerPoint presentation", use_container_width=True):
                 # Generate PPT presentation
                 try:
-                    with st.spinner("正在生成PowerPoint演示文稿..."):
+                    with st.spinner("Generating PowerPoint presentation..."):
                         # Get technical indicators data if available
                         technical_indicators_data = None
                         if hasattr(st.session_state, 'stock_data') and st.session_state.stock_data:
@@ -1451,9 +1451,9 @@ def display_stock_analysis(stock_data):
                             
                             # Provide download
                             st.download_button(
-                                label="📥 下载PPT",
+                                label="📥 Download PPT",
                                 data=ppt_data,
-                                file_name=f"{symbol}_分析报告_{datetime.now().strftime('%Y%m%d')}.pptx",
+                                file_name=f"{symbol}_Analysis_Report_{datetime.now().strftime('%Y%m%d')}.pptx",
                                 mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
                                 use_container_width=True
                             )
@@ -1465,12 +1465,12 @@ def display_stock_analysis(stock_data):
                             except:
                                 pass
                             
-                            st.success("PowerPoint演示文稿已生成！")
+                            st.success("PowerPoint presentation generated!")
                         else:
-                            st.error("生成PowerPoint演示文稿时出错")
+                            st.error("Error generating PowerPoint presentation")
                             
                 except Exception as e:
-                    st.error(f"生成PPT时出错: {str(e)}")
+                    st.error(f"Error generating PPT: {str(e)}")
     
     st.markdown("---")
     
@@ -2199,7 +2199,7 @@ def display_ai_backtest_results(backtest_data):
         
         with col2:
             st.markdown("**🤖 AI Chat Assistant**")
-            st.caption("与AI对话优化策略代码")
+            st.caption("Chat with AI to optimize strategy code")
             
             # Display chat history
             chat_container = st.container()
@@ -2212,8 +2212,8 @@ def display_ai_backtest_results(backtest_data):
             
             # Chat input
             user_input = st.text_input(
-                "输入优化需求...",
-                placeholder="例如：加个止损条件、调整RSI阈值为25/75",
+                "Enter optimization request...",
+                placeholder="Example: Add stop-loss condition, adjust RSI threshold to 25/75",
                 key="ai_chat_input"
             )
             
@@ -2223,7 +2223,7 @@ def display_ai_backtest_results(backtest_data):
                     st.session_state.chat_messages.append({"role": "user", "content": user_input})
                     
                     # Get AI response
-                    with st.spinner("AI思考中..."):
+                    with st.spinner("AI is thinking..."):
                         ai_reply, optimized_code, error = st.session_state.ai_chat_assistant.chat(user_input)
                         
                         if error:
@@ -2234,7 +2234,7 @@ def display_ai_backtest_results(backtest_data):
                             # Update strategy code if optimized
                             if optimized_code:
                                 backtest_data['strategy_code'] = optimized_code
-                                st.success("✅ 策略代码已更新！刷新页面查看新代码并重新运行回测")
+                                st.success("✅ Strategy code updated! Refresh page to view new code and re-run backtest")
                     
                     st.rerun()
     
@@ -2395,7 +2395,7 @@ def display_ai_backtest_results(backtest_data):
         st.session_state.ai_explanation = None
     
     if st.button("📊 Generate AI Explanation", use_container_width=True):
-        with st.spinner("AI正在分析策略结果..."):
+        with st.spinner("AI is analyzing strategy results..."):
             from utils.ai_chat_assistant import AIChatAssistant
             assistant = AIChatAssistant()
             
