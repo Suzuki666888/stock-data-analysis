@@ -52,12 +52,17 @@ class AuthManager:
                 fetch_one=True
             )
             
-            # Create user progress record
+            # Create user progress record and free subscription
             if result:
                 self.db.execute_query(
                     "INSERT INTO user_progress (user_id) VALUES (%s) ON CONFLICT DO NOTHING",
                     (result['id'],)
                 )
+                
+                # Create free subscription
+                from utils.subscription import SubscriptionManager
+                sm = SubscriptionManager()
+                sm.create_free_subscription(result['id'])
             
             return dict(result) if result else None
         except Exception as e:

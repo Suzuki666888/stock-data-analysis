@@ -15,6 +15,7 @@ from utils.news_sentiment import create_news_sentiment_ui, create_market_events_
 from utils.auth import AuthManager, render_login_page
 from utils.onboarding import OnboardingManager, show_upgrade_prompt, show_feature_limit_message
 from utils.database import Database
+from utils.subscription import SubscriptionManager, render_pricing_page
 
 # Page configuration
 st.set_page_config(
@@ -54,6 +55,19 @@ def main():
         if not onboarding.is_onboarding_completed():
             onboarding.render_tutorial()
             st.stop()
+    
+    # Check if pricing page should be shown
+    if st.session_state.get('show_payment', False):
+        render_pricing_page(user_id=user_id, user_email=user.get('email'))
+        st.markdown("---")
+        if st.button("← Back to Dashboard", use_container_width=True):
+            st.session_state.show_payment = False
+            if 'selected_plan' in st.session_state:
+                del st.session_state.selected_plan
+            if 'selected_billing' in st.session_state:
+                del st.session_state.selected_billing
+            st.rerun()
+        st.stop()
     
     # Check for and apply pending configuration loads
     if 'pending_config_load' in st.session_state:
