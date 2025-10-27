@@ -16,6 +16,7 @@ from utils.auth import AuthManager, render_login_page
 from utils.onboarding import OnboardingManager, show_upgrade_prompt, show_feature_limit_message
 from utils.database import Database
 from utils.subscription import SubscriptionManager, render_pricing_page
+from utils.learning_system import LearningManager, render_learning_dashboard, render_course_content
 
 # Page configuration
 st.set_page_config(
@@ -69,6 +70,14 @@ def main():
             st.rerun()
         st.stop()
     
+    # Check if learning center should be shown
+    if st.session_state.get('show_learning', False):
+        if st.session_state.get('selected_course'):
+            render_course_content(user_id, st.session_state.selected_course)
+        else:
+            render_learning_dashboard(user_id)
+        st.stop()
+    
     # Check for and apply pending configuration loads
     if 'pending_config_load' in st.session_state:
         config_data = st.session_state.pending_config_load
@@ -88,15 +97,29 @@ def main():
     with col2:
         tier_emoji = {"free": "🆓", "pro": "⭐", "premium": "👑"}
         st.markdown(f"### {tier_emoji.get(user_tier, '🆓')} {user_tier.upper()}")
-        if user_tier == 'free':
-            if st.button("🚀 Upgrade", use_container_width=True):
-                st.session_state.show_payment = True
+        col2a, col2b = st.columns(2)
+        with col2a:
+            if st.button("📚 Learn", use_container_width=True):
+                st.session_state.show_learning = True
+                st.rerun()
+        with col2b:
+            if user_tier == 'free':
+                if st.button("🚀 Pro", use_container_width=True):
+                    st.session_state.show_payment = True
+                    st.rerun()
     with col3:
         st.markdown(f"### 👤 {user.get('email', 'User')[:15]}")
         if st.button("🚪 Logout", use_container_width=True):
             auth.logout()
     
     st.markdown("---")
+    
+    # Reset learning state if coming back to main app
+    if not st.session_state.get('show_learning', False):
+        if 'selected_course' in st.session_state:
+            del st.session_state.selected_course
+        if 'selected_lesson' in st.session_state:
+            del st.session_state.selected_lesson
     
     # Sidebar for controls
     with st.sidebar:
