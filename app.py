@@ -12,6 +12,9 @@ from utils.strategy_backtesting import backtest_sma_strategy, calculate_performa
 from utils.custom_indicators import CustomIndicatorManager, create_custom_indicator_ui
 from utils.ppt_generator import create_stock_presentation
 from utils.news_sentiment import create_news_sentiment_ui, create_market_events_ui
+from utils.auth import AuthManager, render_login_page
+from utils.onboarding import OnboardingManager, show_upgrade_prompt, show_feature_limit_message
+from utils.database import Database
 
 # Page configuration
 st.set_page_config(
@@ -32,6 +35,26 @@ if 'custom_indicator_manager' not in st.session_state:
     st.session_state.custom_indicator_manager = CustomIndicatorManager()
 
 def main():
+    # Initialize auth manager
+    auth = AuthManager()
+    
+    # Check authentication
+    if not auth.is_authenticated():
+        render_login_page()
+        st.stop()
+    
+    # Get current user
+    user = auth.get_current_user()
+    user_id = user['id'] if user else None
+    user_tier = auth.get_user_tier()
+    
+    # Check onboarding status
+    if user_id:
+        onboarding = OnboardingManager(user_id)
+        if not onboarding.is_onboarding_completed():
+            onboarding.render_tutorial()
+            st.stop()
+    
     # Check for and apply pending configuration loads
     if 'pending_config_load' in st.session_state:
         config_data = st.session_state.pending_config_load
@@ -43,7 +66,22 @@ def main():
         # Clear the pending load
         del st.session_state.pending_config_load
     
-    st.title("📈 Deep Quant AI - Stock Analysis Platform")
+    # Header with user info
+    col1, col2, col3 = st.columns([3, 1, 1])
+    with col1:
+        st.title("🚀 Deep Quant AI")
+        st.caption("INTELLIGENT QUANTITATIVE ANALYSIS PLATFORM")
+    with col2:
+        tier_emoji = {"free": "🆓", "pro": "⭐", "premium": "👑"}
+        st.markdown(f"### {tier_emoji.get(user_tier, '🆓')} {user_tier.upper()}")
+        if user_tier == 'free':
+            if st.button("🚀 Upgrade", use_container_width=True):
+                st.session_state.show_payment = True
+    with col3:
+        st.markdown(f"### 👤 {user.get('email', 'User')[:15]}")
+        if st.button("🚪 Logout", use_container_width=True):
+            auth.logout()
+    
     st.markdown("---")
     
     # Sidebar for controls
@@ -671,8 +709,24 @@ def main():
     if analysis_mode == "Strategy Backtesting" and strategy_type == "🤖 AI Strategy" and ai_mode == "Single Stock Backtesting" and fetch_enabled:
         st.session_state.selected_symbol = symbol
         
+        # Check AI usage limit
+        can_use_ai, current_count, limit = auth.check_ai_usage()
+        
+        if not can_use_ai:
+            st.error(f"⚠️ Daily AI usage limit reached ({current_count}/{limit})")
+            show_upgrade_prompt("Unlimited AI Strategy Generation")
+            st.stop()
+        
+        # Show remaining usage
+        remaining = limit - current_count
+        if user_tier == 'free' and remaining <= 3:
+            st.info(f"ℹ️ {remaining} AI generations remaining today (Free tier: {limit}/day)")
+        
         # Step 1: Generate strategy code using AI
         st.markdown("### 🤖 AI Strategy Generation")
+        
+        # Increment AI usage
+        auth.increment_ai_usage()
         
         with st.spinner("🧠 AI is analyzing your strategy description and generating code..."):
             from utils.ai_strategy_generator import AIStrategyGenerator
@@ -925,8 +979,24 @@ def main():
                 return
     
     elif analysis_mode == "Strategy Backtesting" and strategy_type == "🤖 AI Strategy" and ai_mode == "Multi-Stock Screening" and fetch_enabled:
+        # Check AI usage limit
+        can_use_ai, current_count, limit = auth.check_ai_usage()
+        
+        if not can_use_ai:
+            st.error(f"⚠️ Daily AI usage limit reached ({current_count}/{limit})")
+            show_upgrade_prompt("Unlimited AI Strategy Generation")
+            st.stop()
+        
+        # Show remaining usage
+        remaining = limit - current_count
+        if user_tier == 'free' and remaining <= 3:
+            st.info(f"ℹ️ {remaining} AI generations remaining today (Free tier: {limit}/day)")
+        
         # Multi-stock AI screening execution
         st.markdown("### 🔍 AI Multi-Stock Screening")
+        
+        # Increment AI usage
+        auth.increment_ai_usage()
         
         # Step 1: Generate strategy code
         with st.spinner("🧠 AI is generating screening strategy..."):

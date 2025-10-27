@@ -1,11 +1,12 @@
 """
 User authentication and session management.
-Simplified authentication system for Streamlit.
+Secure authentication system for Streamlit with proper password hashing.
 """
 import streamlit as st
-import hashlib
+from werkzeug.security import generate_password_hash, check_password_hash
 from typing import Optional, Dict
 from utils.database import Database
+import hashlib
 
 class AuthManager:
     """Handle user authentication and session management"""
@@ -19,42 +20,71 @@ class AuthManager:
         if 'authenticated' not in st.session_state:
             st.session_state.authenticated = False
     
-    def hash_password(self, password: str) -> str:
-        """Hash password using SHA256"""
-        return hashlib.sha256(password.encode()).hexdigest()
+    def _generate_firebase_uid(self, email: str) -> str:
+        """Generate a consistent Firebase-like UID from email"""
+        return hashlib.sha256(email.encode()).hexdigest()[:50]
     
     def create_user(self, email: str, password: str, display_name: str = None) -> Optional[Dict]:
-        """Create a new user account"""
+        """Create a new user account with secure password hashing"""
         try:
-            # Create Firebase UID (simplified version - using hashed email)
-            firebase_uid = self.hash_password(email)[:50]
+            # Generate Firebase UID
+            firebase_uid = self._generate_firebase_uid(email)
             
-            # Store hashed password in display_name temporarily (in production, use separate password table)
-            hashed_pw = self.hash_password(password)
+            # Check if user already exists
+            existing_user = self.db.get_user_by_firebase_uid(firebase_uid)
+            if existing_user:
+                return None  # User already exists
             
-            user = self.db.create_user(firebase_uid, email, hashed_pw)
-            return user
+            # Hash password using werkzeug's secure method (PBKDF2 with salt)
+            password_hash = generate_password_hash(password, method='pbkdf2:sha256', salt_length=16)
+            
+            # Create user with password hash
+            query = """
+            INSERT INTO users (firebase_uid, email, display_name, password_hash, subscription_tier, trial_end_date)
+            VALUES (%s, %s, %s, %s, 'free', CURRENT_TIMESTAMP + INTERVAL '7 days')
+            RETURNING *
+            """
+            from datetime import datetime, timedelta
+            
+            result = self.db.execute_query(
+                query, 
+                (firebase_uid, email, display_name, password_hash),
+                fetch_one=True
+            )
+            
+            # Create user progress record
+            if result:
+                self.db.execute_query(
+                    "INSERT INTO user_progress (user_id) VALUES (%s) ON CONFLICT DO NOTHING",
+                    (result['id'],)
+                )
+            
+            return dict(result) if result else None
         except Exception as e:
             st.error(f"Error creating user: {str(e)}")
             return None
     
     def login(self, email: str, password: str) -> bool:
-        """Authenticate user and create session"""
+        """Authenticate user with secure password verification"""
         try:
-            firebase_uid = self.hash_password(email)[:50]
+            firebase_uid = self._generate_firebase_uid(email)
             user = self.db.get_user_by_firebase_uid(firebase_uid)
             
-            if user and user['display_name'] == self.hash_password(password):
-                st.session_state.user = user
-                st.session_state.authenticated = True
-                
-                # Update last login
-                self.db.execute_query(
-                    "UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = %s",
-                    (user['id'],)
-                )
-                
-                return True
+            if user and user.get('password_hash'):
+                # Use werkzeug's secure password verification
+                if check_password_hash(user['password_hash'], password):
+                    # Don't store password hash in session
+                    user_session = {k: v for k, v in user.items() if k != 'password_hash'}
+                    st.session_state.user = user_session
+                    st.session_state.authenticated = True
+                    
+                    # Update last login
+                    self.db.execute_query(
+                        "UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = %s",
+                        (user['id'],)
+                    )
+                    
+                    return True
             return False
         except Exception as e:
             st.error(f"Login error: {str(e)}")
@@ -136,17 +166,20 @@ def render_login_page():
     auth = AuthManager()
     
     st.markdown("## 🔐 Welcome to Deep Quant AI")
+    st.caption("Your Intelligent Quantitative Analysis Platform")
     
     tab1, tab2 = st.tabs(["Login", "Sign Up"])
     
     with tab1:
         with st.form("login_form"):
-            email = st.text_input("Email")
+            email = st.text_input("Email", placeholder="your.email@example.com")
             password = st.text_input("Password", type="password")
             submit = st.form_submit_button("Login", use_container_width=True)
             
             if submit:
-                if auth.login(email, password):
+                if not email or not password:
+                    st.error("❌ Please enter both email and password")
+                elif auth.login(email, password):
                     st.success("✅ Login successful!")
                     st.rerun()
                 else:
@@ -154,20 +187,27 @@ def render_login_page():
     
     with tab2:
         with st.form("signup_form"):
-            new_email = st.text_input("Email", key="signup_email")
+            new_email = st.text_input("Email", key="signup_email", placeholder="your.email@example.com")
+            display_name = st.text_input("Display Name (Optional)", placeholder="e.g., John Doe")
             new_password = st.text_input("Password", type="password", key="signup_password")
             confirm_password = st.text_input("Confirm Password", type="password")
+            
+            st.caption("Password must be at least 6 characters")
+            
             submit_signup = st.form_submit_button("Create Account", use_container_width=True)
             
             if submit_signup:
-                if new_password != confirm_password:
+                if not new_email or not new_password:
+                    st.error("❌ Email and password are required")
+                elif new_password != confirm_password:
                     st.error("❌ Passwords do not match")
                 elif len(new_password) < 6:
                     st.error("❌ Password must be at least 6 characters")
                 else:
-                    user = auth.create_user(new_email, new_password)
+                    user = auth.create_user(new_email, new_password, display_name if display_name else None)
                     if user:
-                        st.success("✅ Account created! Please login.")
+                        st.success("✅ Account created successfully! Please login.")
+                        st.balloons()
                     else:
                         st.error("❌ Email already exists or error creating account")
 
