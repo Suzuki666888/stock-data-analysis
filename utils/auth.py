@@ -38,10 +38,10 @@ class AuthManager:
             # Hash password using werkzeug's secure method (PBKDF2 with salt)
             password_hash = generate_password_hash(password, method='pbkdf2:sha256', salt_length=16)
             
-            # Create user with password hash
+            # Create user with password hash (default to PRO for testing)
             query = """
             INSERT INTO users (firebase_uid, email, display_name, password_hash, subscription_tier, trial_end_date)
-            VALUES (%s, %s, %s, %s, 'free', CURRENT_TIMESTAMP + INTERVAL '7 days')
+            VALUES (%s, %s, %s, %s, 'pro', CURRENT_TIMESTAMP + INTERVAL '365 days')
             RETURNING *
             """
             from datetime import datetime, timedelta
@@ -115,11 +115,8 @@ class AuthManager:
         return user['id'] if user else None
     
     def get_user_tier(self) -> str:
-        """Get current user's subscription tier"""
-        user_id = self.get_user_id()
-        if not user_id:
-            return 'free'
-        return self.db.get_user_tier(user_id)
+        """Get current user's subscription tier (default PRO for testing)"""
+        return 'pro'
     
     def check_feature_access(self, feature: str) -> bool:
         """Check if user has access to a feature based on their tier"""
@@ -170,8 +167,8 @@ def render_login_page():
     """Render login/signup page"""
     auth = AuthManager()
     
-    st.markdown("## 🔐 Welcome to Deep Quant AI")
-    st.caption("Your Intelligent Quantitative Analysis Platform")
+    st.markdown("## 📈 Welcome to Stock Data Analysis")
+    st.caption("Professional Stock Market Analysis Platform")
     
     tab1, tab2 = st.tabs(["Login", "Sign Up"])
     
