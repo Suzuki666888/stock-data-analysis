@@ -48,6 +48,14 @@ class Web3WalletAnalyzer:
             
             # 字符串类型
             if isinstance(raw_value, str):
+                # 十六进制字符串（优先处理，ERC-1155 常见格式）
+                if raw_value.startswith('0x'):
+                    try:
+                        int_value = int(raw_value, 16)
+                        return str(int_value)  # 显示为整数（通常是 tokenId 或数量）
+                    except:
+                        return raw_value  # 无法解析，保留原值
+                
                 # 移除可能的单位后缀（如 "ETH", "USDT"）
                 clean_str = raw_value.split()[0] if ' ' in raw_value else raw_value
                 
@@ -55,15 +63,17 @@ class Web3WalletAnalyzer:
                 try:
                     # 处理科学计数法和普通数字
                     num_value = float(clean_str)
-                    return f"{num_value:.6f}"
+                    
+                    # 对于非常小的数值，使用科学计数法或更高精度
+                    if num_value == 0:
+                        return "0"
+                    elif abs(num_value) < 0.000001:
+                        # 使用科学计数法显示非常小的值
+                        return f"{num_value:.10e}"
+                    else:
+                        # 正常范围内的值，保留6位小数
+                        return f"{num_value:.6f}"
                 except ValueError:
-                    # 十六进制字符串（ERC-1155 常见格式）
-                    if clean_str.startswith('0x'):
-                        try:
-                            int_value = int(clean_str, 16)
-                            return str(int_value)  # 显示为整数（通常是 tokenId 或数量）
-                        except:
-                            pass
                     # 无法解析，保留原值
                     return raw_value
             
