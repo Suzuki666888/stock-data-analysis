@@ -5,6 +5,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from datetime import datetime, timedelta
 import io
+from utils.env import ensure_env_loaded
 from utils.stock_data import StockDataFetcher
 from utils.chart_utils import create_stock_chart, calculate_technical_indicators
 from utils.chart_utils_enhanced import create_dynamic_technical_chart
@@ -16,6 +17,9 @@ from utils.auth import AuthManager, render_login_page
 from utils.onboarding import OnboardingManager, show_upgrade_prompt, show_feature_limit_message
 from utils.database import Database
 from utils.subscription import SubscriptionManager, render_pricing_page
+
+# 确保环境变量已加载
+ensure_env_loaded()
 
 # Page configuration
 st.set_page_config(

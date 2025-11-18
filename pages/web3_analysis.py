@@ -4,8 +4,12 @@ Web3 分析页面 - Alchemy集成
 """
 import streamlit as st
 import plotly.graph_objects as go
+from utils.env import ensure_env_loaded
 from utils.alchemy_client import AlchemyClient, AlchemyNetwork
 from utils.web3_wallet_analyzer import Web3WalletAnalyzer, NFTPortfolioAnalyzer
+
+# 确保环境变量已加载
+ensure_env_loaded()
 
 
 def render_web3_analysis_page():
