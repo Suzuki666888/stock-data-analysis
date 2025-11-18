@@ -23,13 +23,13 @@ class Web3WalletAnalyzer:
     
     def _format_transfer_value(self, raw_value: Any) -> str:
         """
-        安全地格式化转账金额（处理所有可能的数据类型）
+        安全地格式化转账金额
         
-        Alchemy API 通常返回已格式化的decimal值，但也可能返回：
-        - 数字（int/float）
-        - 数字字符串
-        - 十六进制字符串
-        - 字典结构（包含元数据）
+        处理 Alchemy API 返回的各种数据格式，优先级顺序：
+        1. 数字类型 → 直接格式化
+        2. 简单数字字符串 → 转换并格式化
+        3. 字典元数据 → 解析 hex + decimals
+        4. 其他情况 → 保留原值或 N/A
         
         Args:
             raw_value: 原始值
@@ -38,54 +38,83 @@ class Web3WalletAnalyzer:
             格式化后的字符串
         """
         try:
-            # 空值处理
+            # 空值
             if raw_value is None or raw_value == "":
                 return "0.000000"
             
-            # 数字类型（最常见）
+            # 最常见：数字类型
             if isinstance(raw_value, (int, float)):
                 return f"{float(raw_value):.6f}"
             
             # 字符串类型
             if isinstance(raw_value, str):
-                # 普通数字字符串
+                # 移除可能的单位后缀（如 "ETH", "USDT"）
+                clean_str = raw_value.split()[0] if ' ' in raw_value else raw_value
+                
+                # 尝试转换为数字
                 try:
-                    return f"{float(raw_value):.6f}"
+                    # 处理科学计数法和普通数字
+                    num_value = float(clean_str)
+                    return f"{num_value:.6f}"
                 except ValueError:
-                    # 可能是十六进制或其他格式，保留原样
+                    # 十六进制字符串（ERC-1155 常见格式）
+                    if clean_str.startswith('0x'):
+                        try:
+                            int_value = int(clean_str, 16)
+                            return str(int_value)  # 显示为整数（通常是 tokenId 或数量）
+                        except:
+                            pass
+                    # 无法解析，保留原值
                     return raw_value
             
-            # 字典类型（可能包含元数据）
+            # 字典结构（元数据）
             if isinstance(raw_value, dict):
-                # 尝试提取有用信息
-                if 'hex' in raw_value and 'decimals' in raw_value:
-                    # 包含 hex 和 decimals 元数据
+                # ERC-20 常见格式: {'hex': '0x...', 'decimals': 6}
+                if 'hex' in raw_value:
                     try:
                         hex_val = raw_value['hex']
-                        decimals = raw_value['decimals']
-                        decimal_value = int(hex_val, 16)
-                        token_value = decimal_value / (10 ** decimals)
+                        decimals = int(raw_value.get('decimals', 18))
+                        int_value = int(hex_val, 16)
+                        token_value = int_value / (10 ** decimals)
                         return f"{token_value:.6f}"
                     except:
                         pass
                 
-                # ERC-1155 或其他结构
+                # ERC-1155 常见格式: {'tokenId': '0x...', 'value': '0x...'}
+                if 'tokenId' in raw_value and 'value' in raw_value:
+                    try:
+                        token_id = raw_value['tokenId']
+                        value = raw_value['value']
+                        # 解析 tokenId
+                        if isinstance(token_id, str) and token_id.startswith('0x'):
+                            token_id = int(token_id, 16)
+                        # 解析 value
+                        if isinstance(value, str) and value.startswith('0x'):
+                            value = int(value, 16)
+                        return f"#{token_id} (×{value})"
+                    except:
+                        return "N/A"
+                
+                # 嵌套 value 字段
                 if 'value' in raw_value:
-                    # 递归解析嵌套的 value
                     return self._format_transfer_value(raw_value['value'])
                 
+                # 单独的 tokenId
                 if 'tokenId' in raw_value:
-                    # NFT tokenId
-                    return f"TokenID: {raw_value['tokenId']}"
+                    token_id = raw_value['tokenId']
+                    if isinstance(token_id, str) and token_id.startswith('0x'):
+                        try:
+                            token_id = int(token_id, 16)
+                        except:
+                            pass
+                    return f"#{token_id}"
                 
-                # 无法解析，返回 N/A
                 return "N/A"
             
-            # 其他类型，尝试转换为字符串
+            # 未知类型
             return str(raw_value) if raw_value else "N/A"
             
         except Exception:
-            # 任何异常都安全返回 N/A
             return "N/A"
     
     def get_wallet_overview(self, address: str) -> Dict[str, Any]:
