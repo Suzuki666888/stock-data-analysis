@@ -15,8 +15,8 @@ ensure_env_loaded()
 def render_web3_analysis_page():
     """渲染 Web3 分析主页面"""
     
-    st.title("🔗 Web3 区块链分析")
-    st.caption("基于 Alchemy 的多链钱包、NFT、DeFi 数据分析平台")
+    st.title("🔗 Web3 区块链数据分析平台")
+    st.caption("基于 Alchemy API 的专业区块链数据查询、分析和可视化工具")
     
     # 检查 API Key
     import os
@@ -24,15 +24,25 @@ def render_web3_analysis_page():
     
     if not api_key:
         st.warning("⚠️ 未配置 Alchemy API Key")
-        st.info("""
-        请在环境变量中配置 `ALCHEMY_API_KEY` 以使用 Web3 分析功能。
         
-        **获取API Key:**
-        1. 访问 [Alchemy](https://www.alchemy.com/)
-        2. 创建免费账户
-        3. 创建应用并获取API Key
-        4. 在 `.env` 文件中添加: `ALCHEMY_API_KEY=your-api-key`
-        """)
+        with st.expander("📖 如何配置 API Key", expanded=True):
+            st.markdown("""
+            **获取免费 Alchemy API Key:**
+            
+            1. 访问 [Alchemy Dashboard](https://dashboard.alchemy.com/) 并注册
+            2. 创建一个新应用（选择您需要的网络）
+            3. 复制 API Key
+            4. 添加到 `.env` 文件中：`ALCHEMY_API_KEY=your-api-key`
+            5. 重启应用
+            
+            **Alchemy 免费套餐包含:**
+            - 每月数百万次 API 请求
+            - 多链支持（Ethereum, Polygon, Arbitrum, Optimism, Base）
+            - NFT API、增强 API、WebSocket 支持
+            - 实时监控和分析工具
+            """)
+        
+        st.info("💡 本平台专注于区块链数据分析，不涉及钱包连接和交易功能")
         return
     
     # 侧边栏 - 网络选择
