@@ -99,7 +99,23 @@ def main():
     with st.sidebar:
         st.header("📊 Control Panel")
         
-        # Analysis mode selection
+        # Platform mode selection
+        platform_mode = st.selectbox(
+            "🌐 Platform",
+            ["📈 Stock Market Analysis", "🔗 Web3 Blockchain Analysis"],
+            help="Switch between traditional stock market and Web3 blockchain analysis"
+        )
+        
+        st.markdown("---")
+        
+        # If Web3 mode selected, show Web3 page
+        if platform_mode == "🔗 Web3 Blockchain Analysis":
+            st.info("切换到 Web3 区块链分析模块")
+            from pages.web3_analysis import render_web3_analysis_page
+            render_web3_analysis_page()
+            st.stop()
+        
+        # Analysis mode selection (for stock analysis)
         analysis_mode = st.radio(
             "Analysis Mode",
             ["Single Stock", "Stock Comparison", "Strategy Backtesting"],
