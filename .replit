@@ -18,19 +18,19 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Streamlit Stock Analysis"
+args = "Next.js DApp"
 
 [[workflows.workflow]]
-name = "Streamlit Stock Analysis"
+name = "Next.js DApp"
 author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "uv add yfinance plotly && streamlit run app.py --server.port 5000"
-waitForPort = 5000
 
 [workflows.workflow.metadata]
 outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "next dev -p 5000"
+waitForPort = 5000
 
 [[ports]]
 localPort = 5000
