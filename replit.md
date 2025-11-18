@@ -1,14 +1,21 @@
-# Stock Data Analysis - Open Source Stock Analysis Platform
+# Stock Data Analysis - Hybrid Financial Analysis Platform
 
 ## Overview
 
-This is a comprehensive, open-source Streamlit-based web application for professional stock market data analysis and visualization. The platform offers real-time stock data analysis, advanced technical indicators, strategy backtesting, AI-powered strategy creation and news sentiment analysis, professional report generation, and a complete Learning Management System for quantitative trading education. It is designed as a Freemium SaaS platform targeting FinTech students and retail traders, aiming to provide an intelligent quantitative analysis platform.
+This is a comprehensive, open-source Streamlit-based hybrid financial analysis platform combining traditional stock market analysis with Web3/blockchain data analysis. The platform serves as a dual-track analytical tool for FinTech students and retail traders.
+
+**Core Capabilities:**
+- **Traditional Finance**: Real-time stock data analysis, 20+ technical indicators, AI-powered strategy backtesting (DeepSeek API), news sentiment analysis, professional report generation
+- **Web3/Blockchain**: Multi-chain wallet analysis, NFT portfolio tracking, transaction history analysis, DeFi data (Alchemy API integration)
+- **Education**: Complete Learning Management System for quantitative trading education
+- **Business Model**: Freemium SaaS with Free, Pro, and Premium tiers
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
-Project Status: Freemium SaaS Platform with Learning System 🚀
+Project Status: Production-ready dual-track analysis platform 🚀
 Target Users: FinTech students and retail traders
+Platform Philosophy: Data analysis and visualization focused (not a trading/transaction platform)
 
 ## System Architecture
 
@@ -27,8 +34,13 @@ Target Users: FinTech students and retail traders
 - **Chart Types**: Candlestick charts, volume charts, moving averages, and extensive technical indicator visualizations.
 
 ### Application Structure
-- **Core Modules**: `app.py` as the entry point, supported by modular utilities for data fetching (`stock_data.py`, `multi_asset_fetcher.py`), charting (`chart_utils.py`), AI capabilities (`ai_strategy_generator.py`, `ai_chat_assistant.py`, `stock_screener.py`), strategy execution (`strategy_executor.py`), authentication (`auth.py`), subscription management (`subscription.py`, `payment.py`), and the Learning Management System (`learning_system.py`).
-- **Modular Design**: Emphasizes clear separation of concerns.
+- **Core Modules**: `app.py` as the entry point, supported by modular utilities for:
+  - **Stock Analysis**: `stock_data.py`, `multi_asset_fetcher.py`, `chart_utils.py`
+  - **AI Capabilities**: `ai_strategy_generator.py`, `ai_chat_assistant.py`, `stock_screener.py`, `strategy_executor.py`
+  - **Web3 Analysis**: `alchemy_client.py`, `web3_wallet_analyzer.py`, `pages/web3_analysis.py`
+  - **System**: `auth.py`, `subscription.py`, `payment.py`, `learning_system.py`, `env.py`
+- **Modular Design**: Emphasizes clear separation of concerns with dedicated utility modules
+- **Environment Management**: Centralized `utils/env.py` ensures consistent environment variable loading across all Streamlit pages
 
 ### Data Processing
 - **Data Validation**: Input validation for stock symbols and periods.
@@ -44,16 +56,53 @@ Target Users: FinTech students and retail traders
 ## External Dependencies
 
 ### APIs and Data Sources
-- **Yahoo Finance API**: Primary source for real-time and historical stock data via `yfinance` library.
-- **Stripe API**: For payment processing and subscription management.
+- **Yahoo Finance API**: Primary source for real-time and historical stock data via `yfinance` library
+- **Alchemy API**: Multi-chain blockchain data (wallet balances, NFT metadata, transaction history, DeFi analytics)
+- **DeepSeek API**: AI-powered strategy generation and analysis
+- **Stripe API**: Payment processing and subscription management
 
 ### Python Libraries
-- **Streamlit**: Web application development.
-- **yfinance**: Yahoo Finance API wrapper.
-- **Pandas**: Data manipulation and analysis.
-- **Plotly**: Interactive charting.
-- **NumPy**: Numerical operations.
-- **werkzeug**: For secure password hashing (PBKDF2-SHA256).
+- **Streamlit**: Web application development framework
+- **yfinance**: Yahoo Finance API wrapper
+- **alchemy-sdk**: Alchemy blockchain data API client
+- **Pandas**: Data manipulation and analysis
+- **Plotly**: Interactive charting and visualizations
+- **NumPy**: Numerical operations
+- **werkzeug**: Secure password hashing (PBKDF2-SHA256)
+- **python-dotenv**: Environment variable management
 
 ### Database
-- **PostgreSQL**: Used for user authentication, subscription data, learning management system content, and user progress tracking.
+- **PostgreSQL**: User authentication, subscription data, learning system content, and progress tracking
+
+## Recent Architecture Changes (November 2025)
+
+### Web3 Integration Implementation
+**Decision**: Implemented as data analysis platform (not DApp)
+- **Rationale**: Streamlit is a Python backend framework incompatible with browser-based wallet connections (MetaMask requires JavaScript)
+- **Solution**: Focus on blockchain data analysis and visualization using Alchemy API
+- **Scope**: Read-only analytics (wallet balances, NFT portfolios, transaction history, DeFi data)
+- **Out of Scope**: Wallet connection, transaction signing, on-chain interactions
+
+### Environment Variable Loading
+**Challenge**: Streamlit multi-page apps execute each page independently, causing environment variables to not load
+**Solution**: Created `utils/env.py` with idempotent `ensure_env_loaded()` function
+**Implementation**: Called at the top of both `app.py` and `pages/web3_analysis.py`
+**Result**: All pages now correctly access environment variables (ALCHEMY_API_KEY, DEEPSEEK_API_KEY, etc.)
+
+### Web3 Features
+**Implemented Capabilities:**
+- Multi-chain support (Ethereum, Polygon, Arbitrum, Optimism, Base + testnets)
+- Wallet asset analysis (native tokens, ERC-20, NFT counts)
+- ERC-20 token portfolio with balance tracking
+- NFT portfolio analysis with spam filtering and collection distribution
+- Transaction history (dual-direction queries, multi-type filtering)
+- Wallet activity scoring and visualization
+- NFT floor price queries (via OpenSea integration)
+- Token metadata queries (name, symbol, decimals)
+- NFT holder queries and contract information
+
+**Data Handling Robustness:**
+- Smart value formatting supporting hex strings, scientific notation, decimals metadata
+- DataFrame column validation preventing access errors
+- Comprehensive error handling with user-friendly messages
+- ENS domain name resolution
