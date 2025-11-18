@@ -82,11 +82,11 @@ export function WalletDashboard({ address }: WalletDashboardProps) {
               <span className="text-gray-400">USD Value</span>
               <span className="text-lg">💰</span>
             </div>
-            <div className="text-2xl font-bold">
-              ${balance ? (parseFloat(formatEther(balance.value)) * 2000).toFixed(2) : '0.00'}
+            <div className="text-xl font-bold text-gray-500">
+              Coming Soon
             </div>
-            <div className="text-sm text-gray-400 mt-1">
-              Estimated
+            <div className="text-xs text-gray-400 mt-1">
+              Real-time price integration
             </div>
           </div>
         </div>

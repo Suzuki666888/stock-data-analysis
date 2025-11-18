@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 import { useAccount, useBalance, useSendTransaction, useWaitForTransactionReceipt } from 'wagmi'
-import { parseEther, formatEther } from 'viem'
+import { parseEther, formatEther, isAddress } from 'viem'
 import { Navigation } from '@/components/Navigation'
-import { ArrowLeftRight, Loader2, CheckCircle, XCircle } from 'lucide-react'
+import { ArrowLeftRight, Loader2, CheckCircle, XCircle, AlertCircle } from 'lucide-react'
 
 export default function TransferPage() {
   const { address, isConnected } = useAccount()
@@ -13,14 +13,51 @@ export default function TransferPage() {
   const [recipient, setRecipient] = useState('')
   const [amount, setAmount] = useState('')
   const [transferType, setTransferType] = useState<'eth' | 'token'>('eth')
+  const [validationError, setValidationError] = useState('')
 
   const { data: hash, sendTransaction, isPending, error } = useSendTransaction()
   
   const { isLoading: isConfirming, isSuccess: isConfirmed } = 
     useWaitForTransactionReceipt({ hash })
 
+  const validateTransfer = (): boolean => {
+    setValidationError('')
+
+    if (!recipient.trim()) {
+      setValidationError('Please enter a recipient address')
+      return false
+    }
+
+    if (!isAddress(recipient)) {
+      setValidationError('Invalid Ethereum address format')
+      return false
+    }
+
+    if (!amount || parseFloat(amount) <= 0) {
+      setValidationError('Please enter an amount greater than 0')
+      return false
+    }
+
+    if (balance) {
+      const balanceInEth = parseFloat(formatEther(balance.value))
+      const sendAmount = parseFloat(amount)
+      
+      if (sendAmount > balanceInEth) {
+        setValidationError(`Insufficient balance. You have ${balanceInEth.toFixed(4)} ETH`)
+        return false
+      }
+
+      if (sendAmount > balanceInEth * 0.999) {
+        setValidationError('Amount too close to balance. Leave some ETH for gas fees')
+        return false
+      }
+    }
+
+    return true
+  }
+
   const handleSendETH = async () => {
-    if (!recipient || !amount) return
+    if (!validateTransfer()) return
     
     try {
       sendTransaction({
@@ -29,6 +66,7 @@ export default function TransferPage() {
       })
     } catch (err) {
       console.error('Transfer error:', err)
+      setValidationError('Transaction failed. Please try again.')
     }
   }
 
@@ -150,8 +188,17 @@ export default function TransferPage() {
                   </div>
                 )}
 
+                {validationError && (
+                  <div className="p-4 bg-yellow-900/20 border border-yellow-500/30 rounded-lg">
+                    <div className="flex items-center gap-2">
+                      <AlertCircle className="w-5 h-5 text-yellow-400" />
+                      <span className="text-sm text-yellow-400">{validationError}</span>
+                    </div>
+                  </div>
+                )}
+
                 {error && (
-                  <div className="mt-6 p-4 bg-red-900/20 border border-red-500/30 rounded-lg">
+                  <div className="p-4 bg-red-900/20 border border-red-500/30 rounded-lg">
                     <div className="flex items-center gap-2 mb-2">
                       <XCircle className="w-5 h-5 text-red-400" />
                       <span className="font-semibold text-red-400">Transaction Failed</span>
