@@ -21,6 +21,73 @@ class Web3WalletAnalyzer:
         """
         self.client = alchemy_client
     
+    def _format_transfer_value(self, raw_value: Any) -> str:
+        """
+        安全地格式化转账金额（处理所有可能的数据类型）
+        
+        Alchemy API 通常返回已格式化的decimal值，但也可能返回：
+        - 数字（int/float）
+        - 数字字符串
+        - 十六进制字符串
+        - 字典结构（包含元数据）
+        
+        Args:
+            raw_value: 原始值
+            
+        Returns:
+            格式化后的字符串
+        """
+        try:
+            # 空值处理
+            if raw_value is None or raw_value == "":
+                return "0.000000"
+            
+            # 数字类型（最常见）
+            if isinstance(raw_value, (int, float)):
+                return f"{float(raw_value):.6f}"
+            
+            # 字符串类型
+            if isinstance(raw_value, str):
+                # 普通数字字符串
+                try:
+                    return f"{float(raw_value):.6f}"
+                except ValueError:
+                    # 可能是十六进制或其他格式，保留原样
+                    return raw_value
+            
+            # 字典类型（可能包含元数据）
+            if isinstance(raw_value, dict):
+                # 尝试提取有用信息
+                if 'hex' in raw_value and 'decimals' in raw_value:
+                    # 包含 hex 和 decimals 元数据
+                    try:
+                        hex_val = raw_value['hex']
+                        decimals = raw_value['decimals']
+                        decimal_value = int(hex_val, 16)
+                        token_value = decimal_value / (10 ** decimals)
+                        return f"{token_value:.6f}"
+                    except:
+                        pass
+                
+                # ERC-1155 或其他结构
+                if 'value' in raw_value:
+                    # 递归解析嵌套的 value
+                    return self._format_transfer_value(raw_value['value'])
+                
+                if 'tokenId' in raw_value:
+                    # NFT tokenId
+                    return f"TokenID: {raw_value['tokenId']}"
+                
+                # 无法解析，返回 N/A
+                return "N/A"
+            
+            # 其他类型，尝试转换为字符串
+            return str(raw_value) if raw_value else "N/A"
+            
+        except Exception:
+            # 任何异常都安全返回 N/A
+            return "N/A"
+    
     def get_wallet_overview(self, address: str) -> Dict[str, Any]:
         """
         获取钱包概览
@@ -173,11 +240,15 @@ class Web3WalletAnalyzer:
                 to_addr = tx.get('to', '').lower()
                 is_outgoing = from_addr == address.lower()
                 
+                # 安全地格式化金额（尽最大努力解析，无法解析时保留原始信息）
+                raw_value = tx.get('value')
+                formatted_value = self._format_transfer_value(raw_value)
+                
                 transactions.append({
                     "时间": time_str,
                     "类型": "发送" if is_outgoing else "接收",
                     "分类": tx.get('category', 'Unknown').upper(),
-                    "金额": f"{tx.get('value', 0):.6f}",
+                    "金额": formatted_value,
                     "资产": tx.get('asset', 'ETH'),
                     "对方": self.client.format_address(to_addr if is_outgoing else from_addr),
                     "区块": tx.get('blockNum', 'Unknown'),
