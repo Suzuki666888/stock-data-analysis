@@ -117,7 +117,7 @@ class Web3WalletAnalyzer:
         category: Optional[List[str]] = None
     ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
         """
-        获取交易历史
+        获取交易历史（包含发送和接收）
         
         Args:
             address: 钱包地址
@@ -128,21 +128,35 @@ class Web3WalletAnalyzer:
             (交易列表DataFrame, 统计信息)
         """
         try:
-            # 获取转账记录（发送和接收）
-            transfers_data = self.client.get_asset_transfers(
+            # 同时获取发送和接收的交易
+            half_count = max_count // 2
+            
+            # 获取发送的交易
+            sent_data = self.client.get_asset_transfers(
                 from_address=address,
-                max_count=max_count,
+                max_count=half_count,
                 category=category
             )
             
-            transfers = transfers_data.get('transfers', [])
+            # 获取接收的交易
+            received_data = self.client.get_asset_transfers(
+                to_address=address,
+                max_count=half_count,
+                category=category
+            )
             
-            if not transfers:
-                return pd.DataFrame(), {"total_transactions": 0}
+            sent_transfers = sent_data.get('transfers', [])
+            received_transfers = received_data.get('transfers', [])
+            
+            # 合并交易
+            all_transfers = sent_transfers + received_transfers
+            
+            if not all_transfers:
+                return pd.DataFrame(), {"total_transactions": 0, "sent_count": 0, "received_count": 0}
             
             # 处理交易数据
             transactions = []
-            for tx in transfers:
+            for tx in all_transfers:
                 # 解析时间
                 block_timestamp = tx.get('metadata', {}).get('blockTimestamp', '')
                 if block_timestamp:
@@ -167,7 +181,7 @@ class Web3WalletAnalyzer:
                     "资产": tx.get('asset', 'ETH'),
                     "对方": self.client.format_address(to_addr if is_outgoing else from_addr),
                     "区块": tx.get('blockNum', 'Unknown'),
-                    "哈希": tx.get('hash', '')[:16] + "..."
+                    "哈希": (tx.get('hash', '')[:16] + "...") if tx.get('hash') else "N/A"
                 })
             
             df = pd.DataFrame(transactions)
@@ -175,14 +189,14 @@ class Web3WalletAnalyzer:
             # 统计信息
             stats = {
                 "total_transactions": len(transactions),
-                "sent_count": sum(1 for t in transactions if t["类型"] == "发送"),
-                "received_count": sum(1 for t in transactions if t["类型"] == "接收")
+                "sent_count": len(sent_transfers),
+                "received_count": len(received_transfers)
             }
             
             return df, stats
             
         except Exception as e:
-            return pd.DataFrame(), {"error": str(e)}
+            return pd.DataFrame(), {"error": str(e), "total_transactions": 0, "sent_count": 0, "received_count": 0}
     
     def analyze_wallet_activity(self, address: str) -> Dict[str, Any]:
         """

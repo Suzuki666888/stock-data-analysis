@@ -158,14 +158,23 @@ def render_wallet_analysis_tab(alchemy_client: AlchemyClient):
             
             token_df, token_stats = analyzer.get_token_portfolio(wallet_address)
             
-            if not token_df.empty:
-                st.dataframe(
-                    token_df[['代币名称', '代币符号', '余额', '合约地址']],
-                    use_container_width=True,
-                    hide_index=True
-                )
+            # 检查错误
+            if 'error' in token_stats:
+                st.warning(f"⚠️ 无法获取代币数据: {token_stats['error']}")
+            elif not token_df.empty:
+                # 确保必需列存在
+                required_cols = ['代币名称', '代币符号', '余额', '合约地址']
+                available_cols = [col for col in required_cols if col in token_df.columns]
                 
-                st.caption(f"共持有 {token_stats.get('total_tokens', 0)} 种代币")
+                if available_cols:
+                    st.dataframe(
+                        token_df[available_cols],
+                        use_container_width=True,
+                        hide_index=True
+                    )
+                    st.caption(f"共持有 {token_stats.get('total_tokens', 0)} 种代币")
+                else:
+                    st.warning("代币数据格式异常")
             else:
                 st.info("该钱包暂无 ERC-20 代币")
             
@@ -174,7 +183,10 @@ def render_wallet_analysis_tab(alchemy_client: AlchemyClient):
             
             activity = analyzer.analyze_wallet_activity(wallet_address)
             
-            if 'error' not in activity:
+            # 检查错误
+            if 'error' in activity:
+                st.warning(f"⚠️ 无法获取活跃度数据: {activity['error']}")
+            elif activity.get('is_active', True):
                 col1, col2 = st.columns(2)
                 
                 with col1:
@@ -264,29 +276,39 @@ def render_nft_portfolio_tab(alchemy_client: AlchemyClient):
             if not nft_df.empty:
                 st.subheader("📋 NFT 列表")
                 
-                st.dataframe(
-                    nft_df[['集合', '名称', 'Token ID', '类型']],
-                    use_container_width=True,
-                    hide_index=True
-                )
+                # 确保必需列存在
+                required_cols = ['集合', '名称', 'Token ID', '类型']
+                available_cols = [col for col in required_cols if col in nft_df.columns]
+                
+                if available_cols:
+                    st.dataframe(
+                        nft_df[available_cols],
+                        use_container_width=True,
+                        hide_index=True
+                    )
+                else:
+                    st.warning("NFT 数据格式异常")
                 
                 # 集合分布
                 collections_dist = nft_stats.get('collections_distribution', {})
-                if collections_dist:
+                if collections_dist and len(collections_dist) > 0:
                     st.subheader("📊 集合分布")
                     
-                    # 创建饼图
-                    fig = go.Figure(data=[go.Pie(
-                        labels=list(collections_dist.keys())[:10],  # 前10个集合
-                        values=list(collections_dist.values())[:10],
-                        hole=0.3
-                    )])
-                    fig.update_layout(
-                        height=400,
-                        showlegend=True,
-                        margin=dict(l=20, r=20, t=30, b=20)
-                    )
-                    st.plotly_chart(fig, use_container_width=True)
+                    try:
+                        # 创建饼图
+                        fig = go.Figure(data=[go.Pie(
+                            labels=list(collections_dist.keys())[:10],  # 前10个集合
+                            values=list(collections_dist.values())[:10],
+                            hole=0.3
+                        )])
+                        fig.update_layout(
+                            height=400,
+                            showlegend=True,
+                            margin=dict(l=20, r=20, t=30, b=20)
+                        )
+                        st.plotly_chart(fig, use_container_width=True)
+                    except Exception as e:
+                        st.warning(f"无法生成集合分布图表: {str(e)}")
             else:
                 st.info("该钱包暂无 NFT")
 
